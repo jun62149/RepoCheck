@@ -46,3 +46,13 @@ Stage 1 由 Codex 实现的扫描器先检查整行是否包含正则调用标�
 | A07，模板标记可命中 dotenv 名称的中间部分。 | `.env.example.production` 漏报存在事实。模板内的合成密钥原先可检出。 | `repocheck/rules.py` 与 `repocheck/scanner.py` 只按最后一个独立后缀归类。`test_dotenv_template_marker_is_only_a_suffix` 和 `test_dotenv_template_contents_are_still_scanned` 均通过。 |
 
 A01/A02 两个平台均能直连 GitHub 且没有有效代理配置，真实代理依赖的验证条件不足。A08 的边界控制未证实缺陷。有效代理场景、生产硬配额以及未知凭据格式仍在当前证据范围之外。
+
+## Stage 3 评分、Web 与按需 AI 建议
+
+Codex 负责实现评分、风险汇总、中文 Web 工作台和可选的 AI 建议接口，并执行测试和浏览器验收。评分使用五个固定权重，保留分项贡献和理由。对于未知生态，依赖维度使用标注的中性分。对于部分扫描，评分独立标为暂定，并暂缓计入未覆盖的安全性分值。
+
+前端采用 Vue 3、TypeScript、Vite、Element Plus 和 ECharts。报告展示覆盖范围、文件和线索，风险按严重度和类别筛选。实际运行中首轮类型检查发现模板动态索引触发 `TS7015`，改为有明确参数类型的展示函数后通过。第一次构建出现 533.07 kB 单个 JS chunk 警告，按报告需要异步载入图表后，入口与图表分别为 183.02 kB 和 352.95 kB。Edge 首次加载报告 favicon 404，补上显式图标声明后，新会话控制台为 0 错误、0 警告。这些由 Codex 在实际验证中发现和修复。
+
+应用内的可选模型只接收服务端保存的、短期且限定字段的脱敏摘要。客观评分从扫描结果独立计算。通过 HTTPX Mock 发送结构化请求并测试成功、超时、无效 JSON、超长输出、占用评分字段和凭据回显。没有使用任何真实模型密钥，真实供应商行为仍待验证。浏览器测试使用真实 GitHub 快照、合成 Git fixture 与受控错误响应，并分别标注数据来源。截图由运行中的 Edge 生成。
+
+Windows 和 WSL 全量回归均通过 107 项。代码提交为 `bd3e0f785ca8ba438d6a49632c35d50717babf35`。原有 Stage 2 记录与失败输出保留。 [验证与截图](STAGE3_DELIVERY_REPORT.md)

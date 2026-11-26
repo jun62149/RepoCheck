@@ -1,14 +1,17 @@
 # RepoCheck
 
-RepoCheck 对公开 GitHub 仓库的默认分支 Commit 做静态体检。Stage 1 提供 FastAPI 接口，返回 README、依赖清单、启动入口、Windows 脚本、硬编码路径和疑似敏感信息，以及扫描覆盖数据。结果描述可见的静态证据，项目运行状态需要另行验证。
+RepoCheck 对公开 GitHub 仓库的默认分支 Commit 做静态体检。中文 Web 工作台展示项目完整度、可解释的接入就绪度评分和脱敏的风险清单。扫描报告标注实际 Commit 和覆盖范围，实际运行能力需要单独验证。
 
 ## 安装
 
-需要 Python 3.12 和 PATH 中可用的 Git CLI。Windows PowerShell 示例：
+需要 Python 3.12、PATH 中可用的 Git CLI 和 Node.js 22.12+ 或 24。Windows PowerShell 示例：
 
 ~~~powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm --prefix frontend ci
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
 .\.venv\Scripts\python.exe -m pytest -q
 ~~~
 
@@ -20,7 +23,9 @@ Linux 上使用 `python3.12 -m venv .venv`，将上述 Python 可执行路径换
 .\.venv\Scripts\python.exe -m uvicorn repocheck.api:app --host 127.0.0.1 --port 8000 --no-access-log
 ~~~
 
-Swagger UI 地址为 `http://127.0.0.1:8000/docs`，OpenAPI 定义位于 `/openapi.json`。可通过 Swagger 发起扫描，或在 PowerShell 执行下列命令。
+构建完成后打开 [RepoCheck 工作台](http://127.0.0.1:8000/)，可快捷填充小仓库 `octocat/Hello-World`。开发 Vue 时，可另开终端运行 `npm --prefix frontend run dev`，在 `127.0.0.1:5173` 访问，Vite 将 API 请求转发到 `127.0.0.1:8000`。
+
+Swagger UI 位于 `/docs`，OpenAPI 定义位于 `/openapi.json`。可在 Swagger 发起扫描，也可用 PowerShell。
 
 ~~~powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
@@ -36,6 +41,16 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/scans -Method Post -ContentType '
 | `failed` | 4xx / 5xx | 校验、容量、克隆或读取失败。结构化原因见 `error.code`。 |
 
 `commit_sha` 是实际扫描的默认分支 Commit。时间字段使用 UTC。README 的 `sections: null` 表示未分析文本，空数组表示已分析但未识别到线索。`section_evidence` 以 `heading` 和 `command` 标明线索来源。默认预算和 Git 对象扫描详见[开发决策](docs/decisions.md)。历史基线与规则变更见[Stage 1 交付报告](STAGE1_DELIVERY_REPORT.md)和[Stage 2 审计报告](STAGE2_AUDIT_REPORT.md)。
+
+## 可选 AI 建议
+
+扫描和评分默认可直接使用。开启建议时，由服务端管理员复制 `.env.example` 为本地 `.env` 并填写配置。`AI_BASE_URL` 是支持 Chat Completions JSON 模式的 API 根地址，例如以 `/v1` 结尾的地址。`AI_ENABLED` 设置为 `true`，`AI_TIMEOUT_SECONDS` 可在 1 到 60 秒之间配置。
+
+~~~powershell
+.\.venv\Scripts\python.exe -m uvicorn repocheck.api:app --host 127.0.0.1 --port 8000 --env-file .env --no-access-log
+~~~
+
+扫描完成后点击「生成 AI 建议」。服务端在内存中短期保留评分和有限的脱敏摘要。用户请求携带 `report_id`，模型输入省去仓库名称、文件路径、源码和 README 内容。AI 不可用时可以继续查看规则整改建议。评分细则、数据边界和验证记录见 [Stage 3 交付报告](STAGE3_DELIVERY_REPORT.md)。
 
 ## 更新跟踪设计
 
