@@ -10,6 +10,7 @@ const category = ref<Category | ''>('')
 const page = ref(1)
 const pageSize = 8
 const severities = Object.keys(severityLabels) as Severity[]
+const confidenceLabels = { high: '高', medium: '中', low: '低' }
 const categories = Object.keys(categoryLabels) as Category[]
 const order = (value: Finding) => severities.indexOf(value.severity) * 3 + categories.indexOf(value.category)
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
@@ -67,6 +68,7 @@ watch([severity, category], () => { page.value = 1 })
         </summary>
         <dl>
           <dt>证据性质</dt><dd>{{ item.certainty === 'observed' ? '检测事实' : '疑似待确认' }}</dd>
+          <template v-if="item.confidence"><dt>规则置信度</dt><dd>{{ confidenceLabels[item.confidence] }}</dd></template>
           <dt>脱敏证据</dt><dd><code>{{ item.evidence }}</code></dd>
           <dt>整改建议</dt><dd>{{ recommendations[item.rule_id] }}</dd>
         </dl>

@@ -30,6 +30,7 @@ export const notices: Record<string, string> = {
   total_bytes_limit: '超过累计读取字节预算',
   binary: '二进制文件',
   unsupported_encoding: '无法识别文本编码',
+  python_context_unavailable: '部分 Python 文件使用文本回退，缺少语法上下文。',
   line_limit: '超长行，已跳过',
   finding_limit: '风险结果达到上限，已截断',
   inventory_limit: '文件清单达到上限，已截断',

@@ -18,6 +18,7 @@ class Finding(BaseModel):
     category: Literal["windows_script", "hardcoded_path", "sensitive_information"]
     severity: Literal["info", "low", "medium", "high"]
     certainty: Literal["observed", "suspected"]
+    confidence: Literal["high", "medium", "low"] | None = None
     rule_id: str
     path: str
     line: int | None = None

@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
@@ -6,9 +7,11 @@ from pathlib import PurePosixPath
 from . import rules
 from .config import DEFAULT_LIMITS, Limits
 from .models import Finding, Notice, ProjectFile, Readme, Repository, ScanResult
+from .python_context import inspect_python
 from .repository import GitRepository, RepositoryError, TreeEntry, acquire_repository, normalize_url, parse_tree
 
 
+SCAN_RULE_VERSION = "2.1"
 NOTICES = {
     "tree_entry_limit": "Tree enumeration stopped at the entry limit.",
     "symlink": "Git symbolic links were skipped without dereferencing targets.",
@@ -28,6 +31,7 @@ DOC_EXTENSIONS = {".md", ".rst", ".adoc", ".org"}
 EXAMPLE_DIRS = {"example", "examples", "sample", "samples", "fixture", "fixtures"}
 CONFIG_NAMES = {"config", "settings", "application", "appsettings", "launchsettings"}
 CONFIG_SUFFIXES = {".cfg", ".conf", ".ini", ".json", ".properties", ".toml", ".xml", ".yaml", ".yml"}
+CONFIG_SCALARS = {".cfg", ".conf", ".ini", ".properties", ".yaml", ".yml"}
 SOURCE_SUFFIXES = {
     ".bat", ".c", ".cmd", ".cpp", ".cs", ".fs", ".go", ".h", ".java", ".js",
     ".jsx", ".kt", ".php", ".ps1", ".py", ".rb", ".rs", ".sh", ".ts", ".tsx", ".vb", ".vbs",
@@ -35,6 +39,15 @@ SOURCE_SUFFIXES = {
 LOW_PRIORITY_DIRS = EXAMPLE_DIRS | {"build", "dist", "node_modules", "vendor"}
 NODE_START_SCRIPTS = {"start", "dev", "serve", "preview"}
 BINARY_PREFIXES = (b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+DOCKER_RUN = re.compile(r"^\s*RUN\s", re.I)
+CONTAINER_APT_PATH = re.compile(r"""(?:/etc/apt/sources\.list(?:\.d)?|/var/lib/apt/lists)(?=/|[\s"';|&<>]|$)""")
+PATH_CONTEXT_MESSAGES = {
+    "documentation": "Path literal in documentation or a source comment.",
+    "usage": "Path literal in CLI usage text.",
+    "test_fixture": "Path literal used as a mocked replacement in a test.",
+    "container": "Standard APT path inside a container build instruction.",
+    None: "Check whether this absolute path is required at runtime.",
+}
 
 
 class Scanner:
@@ -45,6 +58,7 @@ class Scanner:
         self.deadline = deadline
         self.readmes: dict[str, Readme] = {}
         self.finding_counts: dict[str, int] = {}
+        self.python_fallbacks = 0
 
     def skip(self, code: str) -> None:
         self.coverage.skipped[code] = self.coverage.skipped.get(code, 0) + 1
@@ -89,12 +103,14 @@ class Scanner:
         if extension in rules.WINDOWS_SCRIPTS:
             self.add_finding(Finding(
                 category="windows_script", severity="low", certainty="observed", rule_id="WIN001",
+                confidence="high",
                 path=path, file_type=rules.WINDOWS_SCRIPTS[extension], evidence=extension,
                 message="Script presence is verified. Check whether startup depends on a Windows-specific runtime.",
             ))
         if (name == ".env" or name.startswith(".env.")) and not rules.DOTENV_TEMPLATE.fullmatch(name):
             self.add_finding(Finding(
                 category="sensitive_information", severity="medium", certainty="observed", rule_id="SEC005",
+                confidence="high",
                 path=path, evidence="Tracked dotenv file",
                 message="A dotenv file is tracked at the scanned commit. Its presence alone does not establish a leak.",
             ))
@@ -183,6 +199,7 @@ class Scanner:
     def inspect_text(self, raw_path: str, text: str) -> None:
         path = rules.public_label(raw_path)
         relative = PurePosixPath(raw_path.lower())
+        text = text.replace("\r\n", "\n")
         lines = text.split("\n")
         if raw_path in self.readmes:
             short_lines = [line if len(line) <= self.limits.line_chars else "" for line in lines]
@@ -201,29 +218,67 @@ class Scanner:
             ):
                 self.add_inventory(self.result.completeness.startup_entries,
                                    ProjectFile(path=path, kind="node_package_script", rule_id="INV006"))
-        example = (
+        documentation = (
             relative.suffix in DOC_EXTENSIONS or raw_path in self.readmes
-            or any(part in EXAMPLE_DIRS for part in relative.parts[:-1])
+            or (relative.suffix == ".txt" and relative.parts[0] == "docs")
             or bool(rules.DOTENV_TEMPLATE.fullmatch(relative.name))
         )
+        python_file = relative.suffix in {".py", ".pyi"}
+        python_context = None
+        if python_file:
+            is_test = (relative.name.startswith("test_") or relative.stem.endswith("_test")
+                       or any(part in {"test", "tests"} for part in relative.parts[:-1]))
+            python_context = inspect_python(text, lines, is_test, self.check_deadline)
+            if python_context is None:
+                self.python_fallbacks += 1
+        data_file = (relative.suffix in CONFIG_SCALARS or relative.name == ".env"
+                     or relative.name.startswith(".env."))
+        dockerfile = (relative.name == "dockerfile" or relative.name.startswith("dockerfile.")
+                      or relative.suffix == ".dockerfile")
+        continued_run = False
         for number, line in enumerate(lines, 1):
             if number % 64 == 1:
                 self.check_deadline()
+            container_run = dockerfile and (continued_run or DOCKER_RUN.match(line) is not None)
+            continued_run = container_run and line.rstrip().endswith("\\")
             if len(line) > self.limits.line_chars:
                 self.skip("line_limit")
                 continue
-            for rule in rules.secret_matches(line):
+            for rule in rules.secret_matches(line, include_generic=False):
                 self.add_finding(Finding(
                     category="sensitive_information", severity="high", certainty="suspected",
+                    confidence="high",
                     path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
-                    message="Credential-like text detected. Validity was not verified.",
+                    message="Known credential pattern detected. Validity was not verified.",
                 ))
-            for rule in rules.path_matches(line):
+            literal_severities = (python_context.credentials.get(number, ()) if python_context is not None
+                                  else rules.text_credentials(line, data_file=data_file,
+                                                              uncertain=python_file or documentation))
+            for severity in literal_severities:
                 self.add_finding(Finding(
-                    category="hardcoded_path", severity="info" if example else "medium", certainty="suspected",
+                    category="sensitive_information", severity=severity, certainty="suspected",
+                    confidence="medium" if severity == "high" else "low",
+                    path=path, line=number, rule_id=rules.GENERIC_CREDENTIAL.id,
+                    evidence=rules.GENERIC_CREDENTIAL.evidence,
+                    message=("Credential-like name with a non-placeholder literal. Validity was not verified."
+                             if severity == "high" else "Weak credential signal from a literal value."),
+                ))
+            occurrences: dict[rules.TextRule, str | None] = {}
+            for rule, position in rules.path_occurrences(line):
+                context = "documentation" if documentation else (
+                    python_context.path_context(number, position) if python_context is not None else None
+                )
+                if context is None and container_run and CONTAINER_APT_PATH.match(line, position):
+                    context = "container"
+                # A usage example must not hide a different runtime path on the same line.
+                if rule not in occurrences or context is None:
+                    occurrences[rule] = context
+            for rule, context in occurrences.items():
+                self.add_finding(Finding(
+                    category="hardcoded_path", severity="info" if context else "medium", certainty="suspected",
+                    confidence="high" if context else "low" if python_file and python_context is None else "medium",
                     path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
-                    message=("Path literal in documentation or sample context."
-                             if example else "Check whether this absolute path is required at runtime."),
+                    message=PATH_CONTEXT_MESSAGES[context],
                 ))
 
 
@@ -231,6 +286,7 @@ def scan_repository(url: str, limits: Limits = DEFAULT_LIMITS) -> tuple[ScanResu
     started = datetime.now(UTC)
     result = ScanResult(status="failed", started_at=started, finished_at=started)
     status = 200
+    scanner = None
     try:
         address = normalize_url(url)
         owner, name = rules.public_label(address.owner), rules.public_label(address.name)
@@ -251,6 +307,11 @@ def scan_repository(url: str, limits: Limits = DEFAULT_LIMITS) -> tuple[ScanResu
 
     for code in result.coverage.skipped:
         result.warnings.append(Notice(code=code, message=NOTICES[code]))
+    if scanner is not None and scanner.python_fallbacks:
+        result.warnings.append(Notice(
+            code="python_context_unavailable",
+            message=f"{scanner.python_fallbacks} Python file(s) used text rules because syntax context was unavailable.",
+        ))
     if result.error is None:
         result.status = "partial" if result.coverage.skipped.keys() - EXPECTED_EXCLUSIONS else "completed"
     elif result.coverage.entries_seen or result.coverage.tree_complete:

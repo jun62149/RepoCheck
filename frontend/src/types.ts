@@ -7,6 +7,7 @@ export interface Finding {
   category: Category
   severity: Severity
   certainty: 'observed' | 'suspected'
+  confidence?: 'high' | 'medium' | 'low' | null
   rule_id: string
   path: string
   line: number | null

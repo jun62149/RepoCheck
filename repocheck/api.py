@@ -12,12 +12,12 @@ from .advice import AISettings, AdviceError, AdviceRequest, AdviceResponse, Advi
 from .config import DEFAULT_LIMITS
 from .models import Notice, ScanRequest, ScanResult
 from .risks import RiskSummary, summarize_risks
-from .scanner import scan_repository
+from .scanner import SCAN_RULE_VERSION, scan_repository
 from .scoring import ReadinessScore, score_scan
 
 
 class ScanReport(ScanResult):
-    scan_rule_version: str = "2.0"
+    scan_rule_version: str = SCAN_RULE_VERSION
     score: ReadinessScore | None = None
     risk_summary: RiskSummary | None = None
     report_id: str | None = None

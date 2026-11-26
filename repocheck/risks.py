@@ -37,9 +37,11 @@ def recommendation(item: Finding) -> str:
     if item.rule_id in ADVICE:
         return ADVICE[item.rule_id]
     if item.category == "sensitive_information":
+        if item.severity == "low":
+            return "核对该字面量是否承担凭据用途。确认后再采取凭据处置措施。"
         return CREDENTIAL_ADVICE
     if item.severity == "info":
-        return "确认该路径为示例。建议使用占位目录，便于读者迁移。"
+        return "核对该路径是否为示例、模拟值或已约定的运行环境路径。"
     return "将主机绝对路径改为相对路径、配置值或环境变量，并在目标平台复核。"
 
 

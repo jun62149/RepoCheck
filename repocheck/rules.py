@@ -1,5 +1,7 @@
 import re
+from bisect import bisect_right
 from dataclasses import dataclass
+from typing import Literal
 
 
 WINDOWS_SCRIPTS = {".bat": "batch", ".cmd": "command", ".ps1": "powershell", ".vbs": "vbscript"}
@@ -96,6 +98,18 @@ class TextRule:
 CLOUD_TOKEN = r"(?:AKID[A-Za-z0-9]{12,}|(?:AKIA|ASIA)[A-Z0-9]{12,})"
 GITHUB_PAT = r"(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,})"
 SK_TOKEN = r"sk-[A-Za-z0-9_-]{16,}"
+CREDENTIAL_KEY = (
+    r"(?:api[_-]?(?:key|token)|access[_-]?(?:key|token)(?:[_-]?id)?|secret[_-]?(?:key|token)|"
+    r"client[_-]?secret|auth[_-]?token|token|password|passwd|private[_-]?key)"
+)
+CREDENTIAL_NAME = re.compile(CREDENTIAL_KEY, re.I)
+GENERIC_CREDENTIAL = TextRule(
+    "SEC006",
+    re.compile(r"\b" + CREDENTIAL_KEY + r"""["']?[ \t]*[:=][ \t]*"""
+               r"""(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|((?!#)[^\s"'{}(),;]+))""", re.I),
+    "Credential-like assignment: [REDACTED]",
+)
+CredentialSeverity = Literal["high", "low"]
 
 SECRET_RULES = (
     TextRule("SEC001", re.compile(r"(?<![\w-])" + SK_TOKEN, re.ASCII),
@@ -106,12 +120,7 @@ SECRET_RULES = (
              "Bearer token: [REDACTED]"),
     TextRule("SEC004", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----"),
              "Private key marker: [REDACTED]"),
-    TextRule("SEC006", re.compile(
-        r"""\b(?:api[_-]?key|access[_-]?(?:key|token)(?:[_-]?id)?|secret[_-]?(?:key|token)|"""
-        r"""client[_-]?secret|auth[_-]?token|token|password|passwd|private[_-]?key)"""
-        r"""["']?[ \t]*[:=][ \t]*"""
-        r"""(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|((?!#)[^\s"'{}(),;]+))""", re.I),
-             "Credential-like assignment: [REDACTED]"),
+    GENERIC_CREDENTIAL,
     TextRule("SEC007", re.compile(r"(?<![\w-])" + GITHUB_PAT + r"(?![A-Za-z0-9_])", re.ASCII),
              "GitHub personal access token pattern: [REDACTED]"),
 )
@@ -148,8 +157,10 @@ def public_label(value: str) -> str:
     return clean if len(clean) <= 512 else clean[:511] + "…"
 
 
-def secret_matches(line: str):
+def secret_matches(line: str, *, include_generic: bool = True):
     for rule in SECRET_RULES:
+        if rule is GENERIC_CREDENTIAL and not include_generic:
+            continue
         for match in rule.pattern.finditer(line):
             if not match.lastindex:
                 yield rule
@@ -159,14 +170,40 @@ def secret_matches(line: str):
                 yield rule
 
 
-def path_matches(line: str):
+def credential_severity(value: str, *, uncertain: bool = False) -> CredentialSeverity | None:
+    value = value.strip()
+    if len(value) < 8 or PLACEHOLDER.match(value) or any(mark in value for mark in ("$" + "{", "{{")):
+        return None
+    # A name and a long word alone are weak evidence. Keep the signal without a security deduction.
+    if (not uncertain and re.search(r"[a-z]", value, re.I) and re.search(r"\d|[^\w\s-]", value)
+            and not any(char.isspace() for char in value)):
+        return "high"
+    return "low"
+
+
+def text_credentials(line: str, *, data_file: bool, uncertain: bool = False):
+    """Conservative literal fallback for configuration and non-Python text."""
+    for match in GENERIC_CREDENTIAL.pattern.finditer(line):
+        quoted = match[3] is None
+        if not quoted and (not data_file or line[:match.start()].strip() not in {"", "export", "-"}):
+            continue
+        remainder = line[match.end():].lstrip()
+        if remainder and not remainder.startswith((",", ";", "}", "]", ")", "#", "//")):
+            continue
+        value = next(part for part in match.groups() if part is not None)
+        if severity := credential_severity(value, uncertain=uncertain):
+            yield severity
+
+
+def path_occurrences(line: str):
     # Exclude the first quoted argument only, leaving paths elsewhere on the line visible.
     regex_arguments = [match.span() for match in REGEX_ARGUMENT.finditer(line)]
+    starts = [start for start, _ in regex_arguments]
     for rule in PATH_RULES:
         for match in rule.pattern.finditer(line):
             position = match.start()
-            if any(start <= position < end for start, end in regex_arguments):
+            argument = bisect_right(starts, position) - 1
+            if argument >= 0 and position < regex_arguments[argument][1]:
                 continue
             if rule.id != "PATH002" or not PATH_RULES[0].pattern.match(line, position):
-                yield rule
-                break
+                yield rule, position

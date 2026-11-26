@@ -1,0 +1,2 @@
+# Preserve captured pytest output, including its original line endings and spacing.
+tests-*.txt -text -whitespace

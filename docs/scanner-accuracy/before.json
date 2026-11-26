@@ -1,0 +1,403 @@
+{
+  "http_status": 200,
+  "report": {
+    "status": "partial",
+    "repository": {
+      "url": "https://github.com/jun62149/ai-finance-agent",
+      "owner": "jun62149",
+      "name": "ai-finance-agent"
+    },
+    "commit_sha": "1e2e9142a226ec120c268e9b5f4c394456565596",
+    "started_at": "2026-11-26T12:09:54.775288Z",
+    "finished_at": "2026-11-26T12:09:58.641873Z",
+    "coverage": {
+      "entries_seen": 117,
+      "regular_files_seen": 117,
+      "files_read": 116,
+      "text_files_scanned": 114,
+      "bytes_read": 1661147,
+      "tree_complete": true,
+      "skipped": {
+        "file_size_limit": 1,
+        "binary": 2
+      }
+    },
+    "completeness": {
+      "readmes": [
+        {
+          "path": "README.md",
+          "rule_id": "INV001",
+          "section_rule_id": "INV002",
+          "sections": [],
+          "section_evidence": {}
+        }
+      ],
+      "dependency_manifests": [
+        {
+          "path": "requirements.txt",
+          "kind": "python",
+          "rule_id": "INV003"
+        }
+      ],
+      "startup_entries": [
+        {
+          "path": "app/main.py",
+          "kind": "python",
+          "rule_id": "INV004"
+        },
+        {
+          "path": "docker/Dockerfile",
+          "kind": "container",
+          "rule_id": "INV004"
+        },
+        {
+          "path": "docker/docker-compose.yml",
+          "kind": "compose",
+          "rule_id": "INV004"
+        },
+        {
+          "path": "frontend/app.js",
+          "kind": "node",
+          "rule_id": "INV004"
+        }
+      ],
+      "cross_platform_files": [
+        {
+          "path": "docker/Dockerfile",
+          "kind": "container",
+          "rule_id": "INV005"
+        },
+        {
+          "path": "docker/docker-compose.yml",
+          "kind": "compose",
+          "rule_id": "INV005"
+        }
+      ]
+    },
+    "findings": [
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH004",
+        "path": "docker/Dockerfile",
+        "line": 39,
+        "file_type": null,
+        "evidence": "POSIX absolute path in an environment-specific directory: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      },
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH004",
+        "path": "docker/Dockerfile",
+        "line": 40,
+        "file_type": null,
+        "evidence": "POSIX absolute path in an environment-specific directory: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      },
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH004",
+        "path": "docker/Dockerfile",
+        "line": 44,
+        "file_type": null,
+        "evidence": "POSIX absolute path in an environment-specific directory: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      },
+      {
+        "category": "sensitive_information",
+        "severity": "high",
+        "certainty": "suspected",
+        "rule_id": "SEC006",
+        "path": "app/rag/bm25.py",
+        "line": 51,
+        "file_type": null,
+        "evidence": "Credential-like assignment: [REDACTED]",
+        "message": "Credential-like text detected. Validity was not verified."
+      },
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH002",
+        "path": "scripts/verify_consistency.py",
+        "line": 7,
+        "file_type": null,
+        "evidence": "Windows drive absolute path: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      },
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH002",
+        "path": "scripts/verify_consistency.py",
+        "line": 8,
+        "file_type": null,
+        "evidence": "Windows drive absolute path: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      },
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH002",
+        "path": "tests/unit/test_prediction.py",
+        "line": 43,
+        "file_type": null,
+        "evidence": "Windows drive absolute path: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      },
+      {
+        "category": "hardcoded_path",
+        "severity": "medium",
+        "certainty": "suspected",
+        "rule_id": "PATH004",
+        "path": "docker/Dockerfile.gpu",
+        "line": 33,
+        "file_type": null,
+        "evidence": "POSIX absolute path in an environment-specific directory: [REDACTED]",
+        "message": "Check whether this absolute path is required at runtime."
+      }
+    ],
+    "warnings": [
+      {
+        "code": "file_size_limit",
+        "message": "Files above the individual text size limit were skipped."
+      },
+      {
+        "code": "binary",
+        "message": "Binary-looking files were skipped."
+      }
+    ],
+    "error": null,
+    "scan_rule_version": "2.0",
+    "score": {
+      "score_version": "1.0",
+      "total": 49,
+      "maximum": 100,
+      "grade": "provisional",
+      "confidence": "provisional",
+      "dimensions": [
+        {
+          "id": "documentation",
+          "score": 8,
+          "maximum": 20,
+          "reasons": [
+            {
+              "code": "README",
+              "kind": "evidence",
+              "points": 8,
+              "message": "发现 README。"
+            },
+            {
+              "code": "INSTALL",
+              "kind": "missing",
+              "points": 0,
+              "message": "未获得安装线索。"
+            },
+            {
+              "code": "CONFIGURE",
+              "kind": "missing",
+              "points": 0,
+              "message": "未获得配置线索。"
+            },
+            {
+              "code": "RUN_DOC",
+              "kind": "missing",
+              "points": 0,
+              "message": "未获得启动说明线索。"
+            }
+          ]
+        },
+        {
+          "id": "dependencies",
+          "score": 15,
+          "maximum": 15,
+          "reasons": [
+            {
+              "code": "MANIFEST",
+              "kind": "evidence",
+              "points": 15,
+              "message": "发现已识别的依赖清单或锁文件。"
+            }
+          ]
+        },
+        {
+          "id": "startup",
+          "score": 14,
+          "maximum": 20,
+          "reasons": [
+            {
+              "code": "ENTRY",
+              "kind": "evidence",
+              "points": 14,
+              "message": "发现候选启动入口。"
+            },
+            {
+              "code": "RUN_GUIDE",
+              "kind": "missing",
+              "points": 0,
+              "message": "未获得 README 启动线索。"
+            }
+          ]
+        },
+        {
+          "id": "portability",
+          "score": 12,
+          "maximum": 20,
+          "reasons": [
+            {
+              "code": "PLATFORM_BASE",
+              "kind": "evidence",
+              "points": 20,
+              "message": "发现其他平台或容器启动线索。"
+            },
+            {
+              "code": "HOST_PATHS",
+              "kind": "risk",
+              "points": -8,
+              "message": "业务语境中的绝对路径按不同规则扣分，文档和示例路径除外。"
+            }
+          ]
+        },
+        {
+          "id": "security",
+          "score": 0,
+          "maximum": 25,
+          "reasons": [
+            {
+              "code": "VISIBLE_SECURITY",
+              "kind": "coverage",
+              "points": 25,
+              "message": "以可见静态证据计算。规则扫描无法保证不存在敏感信息。"
+            },
+            {
+              "code": "CREDENTIAL_SIGNAL",
+              "kind": "risk",
+              "points": -20,
+              "message": "存在高风险疑似凭据，需由维护者确认。按等级只扣一次。"
+            },
+            {
+              "code": "SECURITY_NOT_COVERED",
+              "kind": "coverage",
+              "points": -5,
+              "message": "扫描覆盖不完整，最多暂缓计入 10 分安全性分值。"
+            }
+          ]
+        }
+      ]
+    },
+    "risk_summary": {
+      "total": 8,
+      "by_severity": {
+        "high": 1,
+        "medium": 7,
+        "low": 0,
+        "info": 0
+      },
+      "by_category": {
+        "sensitive_information": 1,
+        "hardcoded_path": 7,
+        "windows_script": 0
+      },
+      "by_rule": {
+        "PATH002": 3,
+        "PATH004": 4,
+        "SEC006": 1
+      },
+      "affected_files": 5,
+      "affected_files_lower_bound": true,
+      "truncated": false,
+      "major_findings": [
+        {
+          "category": "sensitive_information",
+          "severity": "high",
+          "certainty": "suspected",
+          "rule_id": "SEC006",
+          "path": "app/rag/bm25.py",
+          "line": 51,
+          "file_type": null,
+          "evidence": "Credential-like assignment: [REDACTED]",
+          "message": "Credential-like text detected. Validity was not verified."
+        },
+        {
+          "category": "hardcoded_path",
+          "severity": "medium",
+          "certainty": "suspected",
+          "rule_id": "PATH002",
+          "path": "scripts/verify_consistency.py",
+          "line": 7,
+          "file_type": null,
+          "evidence": "Windows drive absolute path: [REDACTED]",
+          "message": "Check whether this absolute path is required at runtime."
+        },
+        {
+          "category": "hardcoded_path",
+          "severity": "medium",
+          "certainty": "suspected",
+          "rule_id": "PATH002",
+          "path": "scripts/verify_consistency.py",
+          "line": 8,
+          "file_type": null,
+          "evidence": "Windows drive absolute path: [REDACTED]",
+          "message": "Check whether this absolute path is required at runtime."
+        },
+        {
+          "category": "hardcoded_path",
+          "severity": "medium",
+          "certainty": "suspected",
+          "rule_id": "PATH002",
+          "path": "tests/unit/test_prediction.py",
+          "line": 43,
+          "file_type": null,
+          "evidence": "Windows drive absolute path: [REDACTED]",
+          "message": "Check whether this absolute path is required at runtime."
+        },
+        {
+          "category": "hardcoded_path",
+          "severity": "medium",
+          "certainty": "suspected",
+          "rule_id": "PATH004",
+          "path": "docker/Dockerfile",
+          "line": 39,
+          "file_type": null,
+          "evidence": "POSIX absolute path in an environment-specific directory: [REDACTED]",
+          "message": "Check whether this absolute path is required at runtime."
+        },
+        {
+          "category": "hardcoded_path",
+          "severity": "medium",
+          "certainty": "suspected",
+          "rule_id": "PATH004",
+          "path": "docker/Dockerfile",
+          "line": 40,
+          "file_type": null,
+          "evidence": "POSIX absolute path in an environment-specific directory: [REDACTED]",
+          "message": "Check whether this absolute path is required at runtime."
+        }
+      ],
+      "recommendations": [
+        {
+          "rule_id": "SEC006",
+          "severity": "high",
+          "message": "人工确认疑似凭据。若有效，先撤销或轮换，再迁移到秘密管理或环境变量。"
+        },
+        {
+          "rule_id": "PATH002",
+          "severity": "medium",
+          "message": "将主机绝对路径改为相对路径、配置值或环境变量，并在目标平台复核。"
+        },
+        {
+          "rule_id": "PATH004",
+          "severity": "medium",
+          "message": "将主机绝对路径改为相对路径、配置值或环境变量，并在目标平台复核。"
+        }
+      ]
+    }
+  }
+}
