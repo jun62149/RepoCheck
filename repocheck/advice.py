@@ -164,6 +164,26 @@ def _parse_advice(body: bytes, api_key: str) -> AdviceContent:
 
 async def generate_advice(settings: AISettings, snapshot: str,
                           transport: httpx.AsyncBaseTransport | None = None) -> AdviceContent:
+    payload = {
+        "model": settings.model,
+        "response_format": {"type": "json_object"},
+        "max_tokens": 900,
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                     {"role": "user", "content": snapshot}],
+    }
+    if (urlsplit(settings.endpoint).hostname == "maas.qianwenaiapi.com"
+            and settings.model == "deepseek-v4.1-flash"):
+        # This model defaults to thinking, which can exhaust the budget before the JSON finishes.
+        payload["enable_thinking"] = False
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "repocheck_advice",
+                "strict": True,
+                "schema": AdviceContent.model_json_schema(),
+            },
+        }
+
     try:
         async with asyncio.timeout(settings.timeout):
             async with httpx.AsyncClient(timeout=settings.timeout, trust_env=False, follow_redirects=False,
@@ -171,10 +191,7 @@ async def generate_advice(settings: AISettings, snapshot: str,
                 async with client.stream(
                     "POST", settings.endpoint,
                     headers={"Authorization": f"Bearer {settings.api_key}", "Accept-Encoding": "identity"},
-                    json={"model": settings.model, "response_format": {"type": "json_object"},
-                          "max_tokens": 900,
-                          "messages": [{"role": "system", "content": SYSTEM_PROMPT},
-                                       {"role": "user", "content": snapshot}]},
+                    json=payload,
                 ) as response:
                     response.raise_for_status()
                     if response.headers.get("content-encoding", "identity").lower() != "identity":

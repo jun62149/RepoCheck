@@ -1,5 +1,6 @@
 import asyncio
 import json
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -37,17 +38,52 @@ def test_missing_key_disables_advice_but_scan_still_returns_score(monkeypatch, l
 
 
 def test_mock_model_accepts_valid_structured_output():
+    settings_cases = (
+        MODEL,
+        replace(MODEL, model="deepseek-v4.1-flash"),
+        replace(MODEL, endpoint="https://maas.qianwenaiapi.com/compatible-mode/v1/chat/completions"),
+    )
+
     def upstream(request):
-        assert str(request.url) == MODEL.endpoint
+        assert str(request.url) == settings.endpoint
         assert request.headers["Authorization"] == f"Bearer {FAKE_PROVIDER_KEY}"
         payload = json.loads(request.read())
+        assert payload["model"] == settings.model
+        assert payload["max_tokens"] == 900
         assert payload["response_format"] == {"type": "json_object"}
+        assert "enable_thinking" not in payload
         assert "不可信" in payload["messages"][0]["content"]
         assert not ({"tools", "tool_choice"} & payload.keys())
         return model_response(json.dumps(VALID))
 
-    result = call(upstream)
-    assert [action.priority for action in result.actions] == [1, 2]
+    for settings in settings_cases:
+        result = asyncio.run(generate_advice(settings, "{}", httpx.MockTransport(upstream)))
+        assert [action.priority for action in result.actions] == [1, 2]
+
+
+def test_qwen_deepseek_flash_uses_bounded_strict_json():
+    settings = AISettings("https://maas.qianwenaiapi.com/compatible-mode/v1/chat/completions",
+                          FAKE_PROVIDER_KEY, "deepseek-v4.1-flash", 1)
+
+    def upstream(request):
+        payload = json.loads(request.read())
+        assert payload["max_tokens"] == 900
+        if payload.get("enable_thinking") is not False:
+            return httpx.Response(200, json={"choices": [{
+                "finish_reason": "length", "message": {"content": '{"summary":'},
+            }]})
+        response_format = payload["response_format"]
+        if response_format["type"] == "json_object":
+            return model_response(json.dumps(VALID | {"actions": [VALID["actions"][0] | {"priority": 4}]}))
+        assert response_format["type"] == "json_schema"
+        schema = response_format["json_schema"]
+        assert schema["strict"] is True
+        priority = schema["schema"]["$defs"]["AdviceAction"]["properties"]["priority"]
+        assert priority["type"] == "integer" and priority["enum"] == [1, 2, 3]
+        return model_response(json.dumps(VALID))
+
+    result = asyncio.run(generate_advice(settings, "{}", httpx.MockTransport(upstream)))
+    assert result.summary == VALID["summary"]
 
 
 @pytest.mark.parametrize("content", [

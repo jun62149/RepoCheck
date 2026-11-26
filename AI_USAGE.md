@@ -16,11 +16,11 @@
 
 原方案依赖标题关键词。`test_readme_instruction_clues[review-example]` 给出没有标准标题、包含实际命令线索的 README，修复前主题列表为空。补充明确命令的内容证据识别，并区分标题和命令线索后通过。启动线索仍是静态证据。
 
-Stage 2 实现提交为 `0ecea882863e33b7821d6244b91d7d506155d253`。 [真实失败输出](docs/stage2-before.txt) · [修复后原始输出](docs/stage2-after.txt) · [测试文件](tests/test_stage2_audit.py) · [审计报告](STAGE2_AUDIT_REPORT.md)
+Stage 2 实现提交为 `0ecea882863e33b7821d6244b91d7d506155d253`。 [真实失败输出](docs/stage2-before.txt) · [修复后原始输出](docs/stage2-after.txt) · [测试文件](tests/test_stage2_audit.py) · [审计报告](docs/reports/STAGE2_AUDIT_REPORT.md)
 
 ## 实际测试数量
 
-Stage 1 有 32 项测试。Stage 2 新增 50 项审查用例，最初 18 项失败、32 项通过，修复后新增 50 项和全量 82 项均通过。Stage 3 全量 107 项通过。最终阶段 Windows、WSL 和 Docker Python 3.12 的全量套件各为 108 项通过，另执行真实浏览器回归。 [最终交付报告](FINAL_DELIVERY_REPORT.md)
+Stage 1 有 32 项测试。Stage 2 新增 50 项审查用例，最初 18 项失败、32 项通过，修复后新增 50 项和全量 82 项均通过。Stage 3 全量 107 项通过。最终阶段 Windows、WSL 和 Docker Python 3.12 的全量套件各为 108 项通过，另执行真实浏览器回归。 [最终交付报告](docs/reports/FINAL_DELIVERY_REPORT.md)
 
 ## Stage 4 与 Stage 5 简述
 
@@ -37,7 +37,7 @@ Stage 1 使用 OpenAI Codex 编写后端、规则、测试和交付材料，阅�
 
 - 裸浅克隆配合 Git 对象读取，验证使用本地构造的 Git 提交，其中包含普通文件、符号链接模式、子模块模式、未提交文件和合成凭据。
 - 测试通过模拟 Git 克隆失败与预算中止覆盖清理路径，并通过真实的 Git CLI 检查本地对象枚举和批量读取。
-- 通过 ASGI 请求验证校验错误、返回模型、限流和脱敏。通过独立 Uvicorn 进程调用公开仓库，使用 `git ls-remote` 交叉验证 Commit SHA。真实响应和命令见[阶段交付报告](STAGE1_DELIVERY_REPORT.md)。
+- 通过 ASGI 请求验证校验错误、返回模型、限流和脱敏。通过独立 Uvicorn 进程调用公开仓库，使用 `git ls-remote` 交叉验证 Commit SHA。真实响应和命令见[阶段交付报告](docs/reports/STAGE1_DELIVERY_REPORT.md)。
 
 ## Codex 自查发现并修正的问题
 
@@ -53,13 +53,13 @@ Stage 1 使用 OpenAI Codex 编写后端、规则、测试和交付材料，阅�
 
 ## 尚待验证
 
-生产级资源隔离、异常终止后残留临时目录、大型或恶意 Git 对象包、真实限流及特殊编码仓库仍待验证。凭据规则仅匹配有限模式，文档、测试数据和其他含义相近的文本可能触发线索。完整已知限制见[阶段交付报告](STAGE1_DELIVERY_REPORT.md)。
+生产级资源隔离、异常终止后残留临时目录、大型或恶意 Git 对象包、真实限流及特殊编码仓库仍待验证。凭据规则仅匹配有限模式，文档、测试数据和其他含义相近的文本可能触发线索。完整已知限制见[阶段交付报告](docs/reports/STAGE1_DELIVERY_REPORT.md)。
 
 ## Stage 2 独立审计记录
 
 外部 ChatGPT 审查者阅读 Stage 1 报告后提出 A01–A08 疑点。项目负责人审核要求并选定反例，包括同一行的 Python 正则与硬编码路径、没有主题标题的 README 和 dotenv 模板变体。Codex 复跑基线、构造合成数据与 Git fixture、执行审查、保存输出、修复已证实的缺陷并复测。这是外部审查、人工审核和 AI 开发执行共同完成的工作。
 
-Stage 1 原有 32 项测试在 Windows 通过。新增测试在业务代码变更前执行，实测 18 项失败、32 项通过。修复后新增 50 项全部通过，Windows 和 WSL 的 82 项全量回归均通过。实现和测试提交为 `0ecea882863e33b7821d6244b91d7d506155d253`。审计范围、原始失败证据和失败节点见 [Stage 2 审计报告](STAGE2_AUDIT_REPORT.md)。
+Stage 1 原有 32 项测试在 Windows 通过。新增测试在业务代码变更前执行，实测 18 项失败、32 项通过。修复后新增 50 项全部通过，Windows 和 WSL 的 82 项全量回归均通过。实现和测试提交为 `0ecea882863e33b7821d6244b91d7d506155d253`。审计范围、原始失败证据和失败节点见 [Stage 2 审计报告](docs/reports/STAGE2_AUDIT_REPORT.md)。
 
 ### 代表性真实案例 A04
 
@@ -84,4 +84,12 @@ Codex 负责实现评分、风险汇总、中文 Web 工作台和可选的 AI �
 
 应用内的可选模型只接收服务端保存的、短期且限定字段的脱敏摘要。客观评分从扫描结果独立计算。通过 HTTPX Mock 发送结构化请求并测试成功、超时、无效 JSON、超长输出、占用评分字段和凭据回显。没有使用任何真实模型密钥，真实供应商行为仍待验证。浏览器测试使用真实 GitHub 快照、合成 Git fixture 与受控错误响应，并分别标注数据来源。截图由运行中的 Edge 生成。
 
-Windows 和 WSL 全量回归均通过 107 项。代码提交为 `bd3e0f785ca8ba438d6a49632c35d50717babf35`。原有 Stage 2 记录与失败输出保留。 [验证与截图](STAGE3_DELIVERY_REPORT.md)
+Windows 和 WSL 全量回归均通过 107 项。代码提交为 `bd3e0f785ca8ba438d6a49632c35d50717babf35`。原有 Stage 2 记录与失败输出保留。 [验证与截图](docs/reports/STAGE3_DELIVERY_REPORT.md)
+
+## v1.0.1 真实模型兼容性补丁
+
+项目负责人提供本地服务商配置并报告界面回退到规则建议。Codex 用 Compose 实扫 `octocat/Hello-World`，复现千问接口返回 HTTP 200、RepoCheck 返回 `ai_invalid_response`。诊断发现默认思考占用了 900 token 输出预算，JSON 被截断。关闭思考后，完整 JSON 中仍出现超出 1–3 范围的整改优先级。
+
+修复仅在 `maas.qianwenaiapi.com` 与 `deepseek-v4.1-flash` 同时匹配时关闭思考，并从现有 Pydantic 模型生成严格 JSON Schema。输出预算、后端字段与敏感内容校验、确定性评分保持原有规则。回归测试覆盖截断、非法优先级以及只有服务商或模型匹配时沿用原请求格式。
+
+修复后真实 AI 建议接口约 6.7 秒返回 HTTP 200，生成 4 条建议，静态评分仍为 68/100。全量 pytest 109 项通过。实测只覆盖上述服务商、模型及仓库，其他模型仍需独立验证。诊断只记录状态、字段和长度信息，密钥与原始响应正文未保存到仓库。[适配实现](repocheck/advice.py) · [回归测试](tests/test_stage3_advice.py)

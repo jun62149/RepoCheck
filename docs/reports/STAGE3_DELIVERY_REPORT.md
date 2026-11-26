@@ -87,11 +87,11 @@ $env:AI_ENABLED='false'
 
 下列 PNG 来自运行中的应用。风险、降级和部分扫描使用合成测试 Git 数据。
 
-- [初始工作台](docs/screenshots/01-initial-workbench.png)
-- [真实 GitHub 完整报告](docs/screenshots/02-github-report.png)
-- [风险筛选与展开证据](docs/screenshots/03-risk-filter.png)
-- [AI 未配置时的规则建议](docs/screenshots/04-ai-fallback.png)
-- [部分扫描报告](docs/screenshots/05-partial-report.png)
+- [初始工作台](../screenshots/01-initial-workbench.png)
+- [真实 GitHub 完整报告](../screenshots/02-github-report.png)
+- [风险筛选与展开证据](../screenshots/03-risk-filter.png)
+- [AI 未配置时的规则建议](../screenshots/04-ai-fallback.png)
+- [部分扫描报告](../screenshots/05-partial-report.png)
 
 ## 6. AI 配置和边界
 
@@ -111,7 +111,7 @@ AI 并发上限为每进程 2，整体超时配置限 1–60 秒，输出请求�
 | 新增评分和 AI 测试，`python -m pytest -q tests/test_stage3_scoring.py tests/test_stage3_advice.py` | Windows `25 passed in 2.80s` |
 | 全量回归，`python -m pytest -q` | Windows `107 passed in 13.37s`，WSL Ubuntu `107 passed in 2.77s` |
 
-评分测试覆盖五维分数及原因、缺少 README 或入口、生态不适用、凭据扣分、重复风险、Windows 与替代入口共存、示例路径、部分和失败、边界及确定性。AI 测试覆盖缺少密钥、Mock 成功、超时、无效 JSON、非法字段、超长内容、上游错误、安全摘要、快照容量和有效期。现有扫描器、Git 获取与规则模块和 Stage 2 原始验证记录通过 Git 比对保持一致。 [AI 使用记录](AI_USAGE.md)
+评分测试覆盖五维分数及原因、缺少 README 或入口、生态不适用、凭据扣分、重复风险、Windows 与替代入口共存、示例路径、部分和失败、边界及确定性。AI 测试覆盖缺少密钥、Mock 成功、超时、无效 JSON、非法字段、超长内容、上游错误、安全摘要、快照容量和有效期。现有扫描器、Git 获取与规则模块和 Stage 2 原始验证记录通过 Git 比对保持一致。 [AI 使用记录](../../AI_USAGE.md)
 
 ## 8. 局限与交付状态
 

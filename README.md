@@ -67,6 +67,8 @@ Invoke-RestMethod http://localhost:8000/api/v1/scans -Method Post -ContentType '
 
 点击「生成 AI 建议」时，服务端发送限量脱敏摘要。在 AI 未配置、超时或输出格式错误时，客观评分和规则整改建议仍可使用。
 
+v1.0.1 已通过 Docker Compose 实测千问 OpenAI 兼容接口（`maas.qianwenaiapi.com`）的 `deepseek-v4.1-flash`。扫描 `octocat/Hello-World` 后，AI 建议接口返回 HTTP 200，接入就绪度仍为 68/100。真实兼容性验证仅覆盖这组服务商、模型和仓库，其他服务商与模型仍需分别验证。[验证过程](AI_USAGE.md#v101-真实模型兼容性补丁)
+
 ## 系统架构
 
 ~~~mermaid
@@ -83,7 +85,7 @@ flowchart LR
     O --> B
 ~~~
 
-扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。评分版本 `1.0`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。 [扫描规则](STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [规则修订](STAGE2_AUDIT_REPORT.md) · [评分细则](STAGE3_DELIVERY_REPORT.md#2-确定性评分规则)
+扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。评分版本 `1.0`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。 [扫描规则](docs/reports/STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [规则修订](docs/reports/STAGE2_AUDIT_REPORT.md) · [评分细则](docs/reports/STAGE3_DELIVERY_REPORT.md#2-确定性评分规则)
 
 ## 仓库更新追踪设计
 
@@ -109,4 +111,4 @@ flowchart LR
 - Compose 默认仅发布到 `127.0.0.1:8000`，以非 root 身份运行一个应用进程。Git 临时目录为 384 MiB tmpfs；应用内 128 MiB 克隆检查是轮询软阈值。tmpfs 的使用计入容器内存。
 - 静态规则无法证明能启动或没有秘密。当前覆盖默认分支，超大文件、非支持编码、子模块、Git LFS 内容和预算外文件可能遗漏。AI 输出需要人工复核。
 
-[最终交付报告与实测数据](FINAL_DELIVERY_REPORT.md) · [AI 使用与真实反例](AI_USAGE.md) · [阶段验证与截图](STAGE3_DELIVERY_REPORT.md)
+[最终交付报告与实测数据](docs/reports/FINAL_DELIVERY_REPORT.md) · [AI 使用与真实反例](AI_USAGE.md) · [阶段验证与截图](docs/reports/STAGE3_DELIVERY_REPORT.md)

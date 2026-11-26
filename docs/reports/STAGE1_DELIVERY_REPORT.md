@@ -175,7 +175,7 @@ Windows 另以 `Limits(clone_seconds=0)` 启动真实 Git CLI 并立即进入限
 
 - 采用 Git CLI 的裸克隆和固定 SHA 对象读取，减少路径逃逸、工作树过滤器触发和平台文件名差异带来的处理成本。 [Git clone 官方文档](https://git-scm.com/docs/git-clone)
 - Stage 1 采用同步路由与进程内信号量以保持操作可审查。响应结构统一使用 Pydantic 模型，校验失败拦截器避免请求原文进入错误响应。 [FastAPI 错误处理](https://fastapi.tiangolo.com/tutorial/handling-errors/)
-- 将盘点、文本规则、覆盖和风险保留在各自字段中，后续可按规则 ID 使用，Stage 1 的结果依赖 Git 提交和可重复的静态规则。细节见[开发决策](docs/decisions.md)。
+- 将盘点、文本规则、覆盖和风险保留在各自字段中，后续可按规则 ID 使用，Stage 1 的结果依赖 Git 提交和可重复的静态规则。细节见[开发决策](../decisions.md)。
 
 ## 11. Git 状态与提交
 
@@ -195,4 +195,4 @@ Windows 另以 `Limits(clone_seconds=0)` 启动真实 Git CLI 并立即进入限
 
 ## 13. AI 使用
 
-使用 OpenAI Codex 实现并验证 Stage 1。测试中的 Windows 初始化输出解码、Pytest 目录权限、文件预算断言和脱敏边界问题由 Codex 自查发现并修正。发生的 WSL 验证工具操作问题及处置也已记录。独立人工验收仍待进行。完整记录见 [AI_USAGE.md](AI_USAGE.md)。
+使用 OpenAI Codex 实现并验证 Stage 1。测试中的 Windows 初始化输出解码、Pytest 目录权限、文件预算断言和脱敏边界问题由 Codex 自查发现并修正。发生的 WSL 验证工具操作问题及处置也已记录。独立人工验收仍待进行。完整记录见 [AI_USAGE.md](../../AI_USAGE.md)。

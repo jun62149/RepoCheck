@@ -14,7 +14,7 @@
 | 全量回归 | Windows，`.\.venv\Scripts\python.exe -m pytest -q` | `82 passed in 9.07s` |
 | 全量回归 | WSL Ubuntu / Python 3.14.4，`wsl -d Ubuntu --cd /mnt/c/docm/projects/RepoCheck --exec /tmp/repocheck-stage1-venv/bin/python -m pytest -q` | `82 passed in 1.41s` |
 
-原始故障输出按字节保存，SHA-256 为 `494b365c1c34ce1a0a8ab1303bd6d4077e3262e1e6b19a83090b4bf409ed8668`。失败时的 Pytest 断言展开含一个人工构造的测试令牌，另外两份回归输出没有显示测试凭据。 [修复前原始输出](docs/stage2-before.txt) · [修复后新增测试](docs/stage2-after.txt) · [Windows 全量回归](docs/stage2-regression.txt)
+原始故障输出按字节保存，SHA-256 为 `494b365c1c34ce1a0a8ab1303bd6d4077e3262e1e6b19a83090b4bf409ed8668`。失败时的 Pytest 断言展开含一个人工构造的测试令牌，另外两份回归输出没有显示测试凭据。 [修复前原始输出](../stage2-before.txt) · [修复后新增测试](../stage2-after.txt) · [Windows 全量回归](../stage2-regression.txt)
 
 ## A01–A08 审查结论
 
@@ -36,12 +36,12 @@
 
 | 疑点 | 新增反例及修复前结果 | 原因和修复 |
 | --- | --- | --- |
-| A03，规则范围 | `test_specialized_and_generic_secret_rules` 的 `akid-mixed-case`、`classic-pat`、`fine-grained-pat` 与四种 `*-special-value` 共 7 项失败。实际缺少 `SEC002`、`SEC007` 或 `SEC006`。 | [rules.py](repocheck/rules.py#L96) 将 AKID 的后缀扩展为混合大小写，保持 AKIA/ASIA 既有形态，新增两类 PAT 的 `SEC007`。`SEC006` 读取引号包围值或单个未引号值，接受常见特殊字符，并排除常见的模板引用和遮蔽值。 |
-| A03，同一行及文件路径 | `test_multiple_credentials_on_one_line` 预期 2 条通用匹配，实际 1 条。`test_pat_in_tracked_path_is_redacted_in_success_response` 断言发现合成 PAT 出现在 JSON 的 `path`。 | [secret_matches 和 public_label](repocheck/rules.py#L143) 移除同规则每行第一次匹配后的退出，同一行各候选分别返回。报告证据保留固定提示，PAT 专用形态也用于路径、仓库 owner 和名称的遮蔽。 |
-| A04，同一行 | `test_path_beside_regex_is_still_detected` 实际空集合，缺少三条预期证据。一个输入为 `pattern = re.compile(r"\d+"); data_dir = "/home/developer/data"`。 | [path_matches](repocheck/rules.py#L162) 只排除已识别调用的第一个带引号模式参数，照常检查同一行的其余部分。 |
-| A05，无标题命令及误报 | `test_readme_instruction_clues` 的 `review-example`、`chinese-prose`、`commands-only`、`compose`、`node` 返回空线索。`irrelevant-keywords` 误返 `['installation']`。 | [readme_evidence](repocheck/rules.py#L71) 使用明确标题短语和行首命令模式，涵盖 Python、Node、Docker Compose 等样例。`sections` 保留主题列表，新增 `section_evidence` 记录每个主题的 `heading` 或 `command` 证据。 |
-| A06，文本获取优先级 | `test_constrained_scan_prioritizes_config_manifests_and_source` 两次结果一致且均 `partial`，但四个关键文件的文本证据全缺。 | [Scanner.candidates](repocheck/scanner.py#L102) 先读 dotenv，再读已盘点 README、启动和跨平台文件，然后按已识别配置、依赖清单和源码排序。常见示例、构建或依赖目录降优先级，同级保持 Git 树顺序。既有预算和覆盖告警继续生效。 |
-| A07，模板标记 | `test_dotenv_template_marker_is_only_a_suffix` 缺少 `.env.example.production`。 | [DOTENV_TEMPLATE](repocheck/rules.py#L6) 要求 dotenv 名称以独立的模板标记结尾。`.env.example`、`.env.sample`、`.env.template`、`.env.dist` 和 `.env.production.example` 作为模板。`.env`、`.env.local`、`.env.production` 和 `.env.example.production` 返回 `SEC005`。 |
+| A03，规则范围 | `test_specialized_and_generic_secret_rules` 的 `akid-mixed-case`、`classic-pat`、`fine-grained-pat` 与四种 `*-special-value` 共 7 项失败。实际缺少 `SEC002`、`SEC007` 或 `SEC006`。 | [rules.py](../../repocheck/rules.py#L96) 将 AKID 的后缀扩展为混合大小写，保持 AKIA/ASIA 既有形态，新增两类 PAT 的 `SEC007`。`SEC006` 读取引号包围值或单个未引号值，接受常见特殊字符，并排除常见的模板引用和遮蔽值。 |
+| A03，同一行及文件路径 | `test_multiple_credentials_on_one_line` 预期 2 条通用匹配，实际 1 条。`test_pat_in_tracked_path_is_redacted_in_success_response` 断言发现合成 PAT 出现在 JSON 的 `path`。 | [secret_matches 和 public_label](../../repocheck/rules.py#L143) 移除同规则每行第一次匹配后的退出，同一行各候选分别返回。报告证据保留固定提示，PAT 专用形态也用于路径、仓库 owner 和名称的遮蔽。 |
+| A04，同一行 | `test_path_beside_regex_is_still_detected` 实际空集合，缺少三条预期证据。一个输入为 `pattern = re.compile(r"\d+"); data_dir = "/home/developer/data"`。 | [path_matches](../../repocheck/rules.py#L162) 只排除已识别调用的第一个带引号模式参数，照常检查同一行的其余部分。 |
+| A05，无标题命令及误报 | `test_readme_instruction_clues` 的 `review-example`、`chinese-prose`、`commands-only`、`compose`、`node` 返回空线索。`irrelevant-keywords` 误返 `['installation']`。 | [readme_evidence](../../repocheck/rules.py#L71) 使用明确标题短语和行首命令模式，涵盖 Python、Node、Docker Compose 等样例。`sections` 保留主题列表，新增 `section_evidence` 记录每个主题的 `heading` 或 `command` 证据。 |
+| A06，文本获取优先级 | `test_constrained_scan_prioritizes_config_manifests_and_source` 两次结果一致且均 `partial`，但四个关键文件的文本证据全缺。 | [Scanner.candidates](../../repocheck/scanner.py#L102) 先读 dotenv，再读已盘点 README、启动和跨平台文件，然后按已识别配置、依赖清单和源码排序。常见示例、构建或依赖目录降优先级，同级保持 Git 树顺序。既有预算和覆盖告警继续生效。 |
+| A07，模板标记 | `test_dotenv_template_marker_is_only_a_suffix` 缺少 `.env.example.production`。 | [DOTENV_TEMPLATE](../../repocheck/rules.py#L6) 要求 dotenv 名称以独立的模板标记结尾。`.env.example`、`.env.sample`、`.env.template`、`.env.dist` 和 `.env.production.example` 作为模板。`.env`、`.env.local`、`.env.production` 和 `.env.example.production` 返回 `SEC005`。 |
 
 关键失败行原样摘录如下。完整输出附对应 pytest 节点、断言和汇总。
 
@@ -63,7 +63,7 @@ E   AssertionError: assert ['installation'] == []
 - A08 的 `test_unapproved_urls_never_reach_clone` 拦截末尾点主机、Unicode 同形字符、编码路径、代理查询、反斜杠、NUL 和回环地址。`test_git_environment_and_request_proxy_are_isolated` 以合成代理和 Git 配置注入验证有效子进程命令，应用仍要求 HTTPS、开启 TLS 校验及禁用重定向。 [Git config 官方文档](https://git-scm.com/docs/git-config)
 - A08 的 `test_nonregular_objects_never_reach_blob_reader`、`test_bad_blob_packet_returns_partial_with_fixed_warning`、`test_scan_slot_is_released_on_exception` 和 `test_abort_cleans_clone_directory_and_rejects_sampled_overshoot` 覆盖对象类型、损坏响应、错误脱敏、异常后并发恢复和模拟的超时或磁盘越限。
 - 实际 Windows 克隆用 `Limits(clone_seconds=0)` 返回 `504 clone_timeout`，捕获到的那个独立临时工作区已清理。同轮将额度设为 12 秒，获得 `200 completed`，并再次核对该次分配的临时工作区已清理。
-- Git 的 `_disk_usage` 统计文件逻辑长度，约每 100 毫秒采样并在 Git 退出后复查。超过阈值触发拒收和清理。采样间隔允许短暂越限，文件系统可在进程采样前遇到空间压力。真正的硬配额会在分配或写入时由存储层执行，Stage 2 未使用这类配额。 [软限制实现](repocheck/repository.py#L90) · [克隆监控](repocheck/repository.py#L139)
+- Git 的 `_disk_usage` 统计文件逻辑长度，约每 100 毫秒采样并在 Git 退出后复查。超过阈值触发拒收和清理。采样间隔允许短暂越限，文件系统可在进程采样前遇到空间压力。真正的硬配额会在分配或写入时由存储层执行，Stage 2 未使用这类配额。 [软限制实现](../../repocheck/repository.py#L90) · [克隆监控](../../repocheck/repository.py#L139)
 
 ## 真实 GitHub 网络验证
 
@@ -74,15 +74,15 @@ E   AssertionError: assert ['installation'] == []
 | Windows / Git 2.55.0.windows.5 | 1.72 秒，成功 | 1.55 秒，成功 | `200 completed`，扫描 1 个文本文件 |
 | WSL Ubuntu / Git 2.53.0 | 1.95 秒，成功 | 1.59 秒，成功 | `200 completed`，扫描 1 个文本文件 |
 
-以上各成功操作返回同一 SHA `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`。两个系统的代理变量和匹配的 Git 代理配置均为空，所以去掉这些变量的对照命令与原命令相同。Windows 初次使用系统临时目录集合做并发前后比较时出现额外条目，随后串行跟踪精确的目录对象，并在最终 HTTP 测试中给服务分配独占临时根，两项均确认相应目录已清理。 [Windows 原始探测](docs/stage2-network-windows.txt) · [WSL 原始探测](docs/stage2-network-wsl.txt)
+以上各成功操作返回同一 SHA `7fd1a60b01f91b314f59955a4e4d4e80d8edf11d`。两个系统的代理变量和匹配的 Git 代理配置均为空，所以去掉这些变量的对照命令与原命令相同。Windows 初次使用系统临时目录集合做并发前后比较时出现额外条目，随后串行跟踪精确的目录对象，并在最终 HTTP 测试中给服务分配独占临时根，两项均确认相应目录已清理。 [Windows 原始探测](../stage2-network-windows.txt) · [WSL 原始探测](../stage2-network-wsl.txt)
 
-最终代码在 Windows 独立启动 Uvicorn，实际请求 `POST /api/v1/scans` 返回 HTTP 200、`completed`、同一 SHA、1 个文本文件及 13 字节。README 的 `sections` 为 `[]`，`section_evidence` 为 `{}`，无错误且专用临时根为空。 [HTTP 实测输出](docs/stage2-network-http-after.txt)
+最终代码在 Windows 独立启动 Uvicorn，实际请求 `POST /api/v1/scans` 返回 HTTP 200、`completed`、同一 SHA、1 个文本文件及 13 字节。README 的 `sections` 为 `[]`，`section_evidence` 为 `{}`，无错误且专用临时根为空。 [HTTP 实测输出](../stage2-network-http-after.txt)
 
 当组织网络要求通过出站代理才能访问 GitHub 时，管理员提供的受信代理配置有合理用途。该假设在本环境缺少可验证条件。若以后验证成立，可只接受服务端配置的代理，约束代理出站目的地为 GitHub，保留 GitHub 白名单、TLS 校验及凭据处理边界。当前代码没有因本地连接结果改变代理隔离策略。 [GitHub 仓库](https://github.com/octocat/Hello-World)
 
 ## AI 使用、当前限制和 Git
 
-- `AI_USAGE.md` 记录了三方角色、真实反例、修复依据、测试输出和实现提交。外部 ChatGPT 审查者提出疑点，项目负责人审核并交给 Codex，Codex 实现测试、复现和修复。 [AI 使用记录](AI_USAGE.md)
+- `AI_USAGE.md` 记录了三方角色、真实反例、修复依据、测试输出和实现提交。外部 ChatGPT 审查者提出疑点，项目负责人审核并交给 Codex，Codex 实现测试、复现和修复。 [AI 使用记录](../../AI_USAGE.md)
 - 凭据检测仍是模式匹配。短值、分段、编码、加密、摘要或未知格式可能漏报。命中无需也没有联网验证。绝对路径和 README 命令均为静态线索，跨行和复杂表达式仍有盲区。 [GitHub PAT 类型](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats)
 - 优先级只作用于树预算内已看到的对象，资源耗尽或 I/O 失败仍可导致覆盖不完整。相同 Git Commit 和配置的确定性通过测试，比较时排除时间字段且没有运行时超时。生产磁盘硬配额和强制杀死服务进程后的清理由部署决定。
 - 实现及新增测试提交 `0ecea882863e33b7821d6244b91d7d506155d253`，其父提交为 `922a4e4`。本报告、AI 记录和原始证据随后单独提交。以 `git log -2 --oneline`、`git status --porcelain`、`git remote -v` 核对交付，最终工作树干净且无远程配置。

@@ -23,7 +23,7 @@
 
 Vue 3、TypeScript、Element Plus 和 ECharts 工作台由 FastAPI 同源提供。HTTP 扫描固定默认分支 Commit，Git 浅裸克隆后按对象读取和执行静态规则，返回完整度、覆盖、风险与五维评分。界面支持按严重度和类别筛选，展示脱敏证据、规则建议和实际 Commit。风险数量按规则命中统计。发现高风险疑似凭据时，在分数之外显示优先整改提示。扫描规则版本 `2.0` 进入报告，评分规则保持 `1.0`。
 
-AI 使用独立接口及短期脱敏摘要，服务端限定字段与输出长度并校验模型 JSON。模型和 Git 互不调用，AI 不参与评分。Compose 构建包括 Node 前端、Python 3.12 运行阶段及用于回归的测试阶段。生产阶段运行一个 Uvicorn 应用进程。 [架构图与启动](README.md#系统架构) · [评分算法](STAGE3_DELIVERY_REPORT.md#2-确定性评分规则)
+AI 使用独立接口及短期脱敏摘要，服务端限定字段与输出长度并校验模型 JSON。模型和 Git 互不调用，AI 不参与评分。Compose 构建包括 Node 前端、Python 3.12 运行阶段及用于回归的测试阶段。生产阶段运行一个 Uvicorn 应用进程。 [架构图与启动](../../README.md#系统架构) · [评分算法](STAGE3_DELIVERY_REPORT.md#2-确定性评分规则)
 
 ## 最终测试与实际运行
 
@@ -76,19 +76,19 @@ docker compose -p repocheck-validation ps
 
 ## 更新追踪与限制
 
-已实现固定 Commit 报告、扫描与评分版本、UTC 扫描时间、扫描状态和覆盖限制。当前每次请求扫描一个默认分支快照，`report_id` 仅用于单进程内的短期 AI 摘要。README 的默认分支更新发现、缓存键、Blob 复用、重命名重判、全局重算、回退与限流属于设计。 [仓库更新追踪设计](README.md#仓库更新追踪设计)
+已实现固定 Commit 报告、扫描与评分版本、UTC 扫描时间、扫描状态和覆盖限制。当前每次请求扫描一个默认分支快照，`report_id` 仅用于单进程内的短期 AI 摘要。README 的默认分支更新发现、缓存键、Blob 复用、重命名重判、全局重算、回退与限流属于设计。 [仓库更新追踪设计](../../README.md#仓库更新追踪设计)
 
 当前限制包括默认分支和 Git 浅克隆覆盖、规则可能漏检及误判、资源预算外文件、非支持编码、Git LFS 原始对象和子模块。评分属于静态接入条件。结果不能证明目标项目能运行或绝对安全。Docker 验证使用 Windows 上的 Linux Engine，默认面向本机使用。瓶颈和更广泛浏览器、网络及真实模型供应商组合未做全面测试。
 
 ## AI 使用与浏览器截图
 
-AI_USAGE 随附分工、原实现、ChatGPT 辅助审查提出的反例、真实失败输出、修复和回归。三个主要案例分别是正则调用令整行硬编码路径被漏检、合成 PAT 通过响应路径泄露、README 缺少标准标题时漏检安装和启动命令。Stage 2 原始失败输出 SHA-256 仍为 `494b365c1c34ce1a0a8ab1303bd6d4077e3262e1e6b19a83090b4bf409ed8668`。 [AI 使用记录](AI_USAGE.md) · [原始失败证据](docs/stage2-before.txt)
+AI_USAGE 随附分工、原实现、ChatGPT 辅助审查提出的反例、真实失败输出、修复和回归。三个主要案例分别是正则调用令整行硬编码路径被漏检、合成 PAT 通过响应路径泄露、README 缺少标准标题时漏检安装和启动命令。Stage 2 原始失败输出 SHA-256 仍为 `494b365c1c34ce1a0a8ab1303bd6d4077e3262e1e6b19a83090b4bf409ed8668`。 [AI 使用记录](../../AI_USAGE.md) · [原始失败证据](../stage2-before.txt)
 
-- [初始工作台](docs/screenshots/01-initial-workbench.png)
-- [Compose 中真实 Flask 仓库报告](docs/screenshots/06-compose-flask-report.png)
-- [合成风险筛选和脱敏证据](docs/screenshots/03-risk-filter.png)
-- [AI 未配置时的规则建议](docs/screenshots/04-ai-fallback.png)
-- [合成部分扫描与高风险提示](docs/screenshots/07-priority-and-partial.png)
+- [初始工作台](../screenshots/01-initial-workbench.png)
+- [Compose 中真实 Flask 仓库报告](../screenshots/06-compose-flask-report.png)
+- [合成风险筛选和脱敏证据](../screenshots/03-risk-filter.png)
+- [AI 未配置时的规则建议](../screenshots/04-ai-fallback.png)
+- [合成部分扫描与高风险提示](../screenshots/07-priority-and-partial.png)
 
 ## 发布前检查与 Git
 
