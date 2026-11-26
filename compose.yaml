@@ -10,6 +10,9 @@ services:
       AI_API_KEY: "${AI_API_KEY:-}"
       AI_MODEL: "${AI_MODEL:-}"
       AI_TIMEOUT_SECONDS: "${AI_TIMEOUT_SECONDS:-20}"
+      AI_RESPONSE_MODE: "${AI_RESPONSE_MODE:-auto}"
+      AI_ENABLE_THINKING: "${AI_ENABLE_THINKING:-auto}"
+      AI_MAX_TOKENS: "${AI_MAX_TOKENS:-2048}"
     cpus: 2.0
     mem_limit: 1024m
     pids_limit: 256

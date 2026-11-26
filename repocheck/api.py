@@ -74,7 +74,11 @@ def scan(request: ScanRequest, response: Response) -> ScanReport:
     responses={status: {"model": AdviceResponse} for status in (404, 422, 429, 502, 503, 504)},
 )
 async def advice(request: AdviceRequest, response: Response) -> AdviceResponse:
-    settings = AISettings.from_environment()
+    try:
+        settings = AISettings.from_environment()
+    except AdviceError as error:
+        response.status_code = error.status
+        return advice_failure(error.code, str(error))
     if settings is None:
         response.status_code = 503
         return advice_failure("ai_unconfigured", "AI advice is disabled or missing valid server configuration.")

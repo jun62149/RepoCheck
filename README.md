@@ -56,18 +56,25 @@ Invoke-RestMethod http://localhost:8000/api/v1/scans -Method Post -ContentType '
 
 ## 可选 AI 建议
 
-默认可直接扫描和评分。启用时复制 `.env.example` 为本地 `.env`，填写下列配置，再启动服务。Compose 用项目根目录的 `.env` 提供这五项配置；本地 Uvicorn 启动命令加 `--env-file .env`。
+默认可直接扫描和评分。启用建议时复制 `.env.example` 为本地 `.env`，按供应商文档填写 API 根地址、Key 和模型 ID，再启动服务。Compose 从项目根目录加载这些配置，本地 Uvicorn 启动命令加 `--env-file .env`。
 
 | 变量 | 用途 |
 | --- | --- |
 | `AI_ENABLED` | 设置为 `true` 开启建议 |
-| `AI_BASE_URL` | 支持 Chat Completions JSON 模式的 API 根地址，通常以 `/v1` 结尾 |
+| `AI_BASE_URL` | OpenAI 兼容 Chat Completions 的 API 根地址，如 `https://api.openai.com/v1`。应用会追加 `/chat/completions` |
 | `AI_API_KEY`、`AI_MODEL` | 由服务端配置，密钥留在本地 |
-| `AI_TIMEOUT_SECONDS` | 默认 20 秒，支持 1–60 秒 |
+| `AI_RESPONSE_MODE` | 默认 `auto`，依次尝试严格 `json_schema`、`json_object`、`text`。也可固定其中一种模式 |
+| `AI_ENABLE_THINKING` | 默认 `auto`，对已验证的千问模型关闭思考，其余组合使用供应商默认行为。填 `true` 或 `false` 会显式发送 `enable_thinking` |
+| `AI_MAX_TOKENS` | 默认 2048，支持 256–8192 的整数，供应商可能另有上限 |
+| `AI_TIMEOUT_SECONDS` | 默认 20 秒，支持 1–60 秒，所有尝试共享这一超时 |
 
-点击「生成 AI 建议」时，服务端发送限量脱敏摘要。在 AI 未配置、超时或输出格式错误时，客观评分和规则整改建议仍可使用。
+点击「生成 AI 建议」时，服务端发送限量脱敏摘要。只有供应商在 HTTP 400 或 422 的 JSON 错误中明确拒绝当前输出模式时，`auto` 才切换到下一种。若供应商明确拒绝思考参数，会在当前模式下省略参数再试。单次操作最多 3 个上游请求。普通文本模式接受完整 JSON 或单个 JSON 代码块，所有模式都使用同一套字段约束和敏感信息检查。
 
-v1.0.1 已通过 Docker Compose 实测千问 OpenAI 兼容接口（`maas.qianwenaiapi.com`）的 `deepseek-v4.1-flash`。扫描 `octocat/Hello-World` 后，AI 建议接口返回 HTTP 200，接入就绪度仍为 68/100。真实兼容性验证仅覆盖这组服务商、模型和仓库，其他服务商与模型仍需分别验证。[验证过程](AI_USAGE.md#v101-真实模型兼容性补丁)
+- 认证或额度失败时，核对 Key、访问权限和账单。模型不可用时核对模型 ID，端点找不到时检查根地址。
+- 若供应商报输出模式不支持，可使用 `auto` 或按其文档固定支持的模式。输出截断时，检查思考设置及 Token 预算。结构不合格时，页面会显示格式错误。
+- 限流、超时或网络异常时，按页面提示稍后再试。AI 未配置或调用失败时，扫描、确定性评分和规则整改建议仍可使用。
+
+Docker Compose 已实测千问 OpenAI 兼容接口（`maas.qianwenaiapi.com`）的 `deepseek-v4.1-flash`。扫描 `octocat/Hello-World` 后，AI 建议接口返回 HTTP 200，接入就绪度为 68/100。其他供应商、模型及回退场景目前只有 Mock 验证，接入新模型时需单独实测。[验证过程](AI_USAGE.md#通用-llm-接口兼容性增强)
 
 ## 系统架构
 
