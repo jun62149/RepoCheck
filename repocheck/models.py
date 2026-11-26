@@ -31,6 +31,7 @@ class Readme(BaseModel):
     rule_id: Literal["INV001"] = "INV001"
     section_rule_id: Literal["INV002"] = "INV002"
     sections: list[Literal["installation", "configuration", "startup"]] | None = None
+    section_evidence: dict[str, list[Literal["heading", "command"]]] | None = None
 
 
 class ProjectFile(BaseModel):

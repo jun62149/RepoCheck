@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 
 WINDOWS_SCRIPTS = {".bat": "batch", ".cmd": "command", ".ps1": "powershell", ".vbs": "vbscript"}
-DOTENV_TEMPLATE = re.compile(r"(?:^|[._-])(?:example|sample|template|dist)(?:[._-]|$)", re.I)
+DOTENV_TEMPLATE = re.compile(r"\.env(?:\.[^.]+)*\.(?:example|sample|template|dist)", re.I)
 
 MANIFESTS = {
     "pyproject.toml": "python", "pipfile": "python", "setup.py": "python",
@@ -39,14 +39,51 @@ CROSS_PLATFORM_FILES = {
 
 README_NAME = re.compile(r"readme(?:[._-].+)?", re.I)
 README_TOPICS = {
-    "installation": r"\b(?:install(?:ation|ing)?|dependencies|prerequisites)\b|安装|依赖",
-    "configuration": r"\b(?:config(?:uration|uring)?|settings|environment variables)\b|配置|环境变量",
-    "startup": r"\b(?:run(?:ning)?|start(?:up|ing)?|usage|quick[- ]?start|getting started)\b|启动|运行|使用",
+    "installation": r"(?:install(?:ation|ing)?(?: (?:the project|dependencies))?|dependencies|prerequisites"
+                    r"|安装(?:项目|依赖|步骤|说明)?|依赖安装)",
+    "configuration": r"(?:config(?:uration|uring)?|settings|environment variables|配置(?:说明|环境)?|环境变量)",
+    "startup": r"(?:run(?:ning)?(?: (?:the )?(?:app(?:lication)?|project|service))?|start(?:up|ing)?"
+               r"|usage|quick[- ]?start|getting started|启动(?:项目|应用|服务|说明)?|运行(?:项目|应用|服务)?|使用)",
 }
 README_HEADINGS = re.compile(
-    r"^\s{0,3}#{1,6}\s+(.+)$|^([^\r\n]+)\r?\n[ \t]*(?:={2,}|-{2,})[ \t]*$",
+    r"^[ \t]{0,3}#{1,6}[ \t]+(.+)$|^([^\r\n]+)\r?\n[ \t]*(?:={2,}|-{2,})[ \t]*$",
     re.M,
 )
+README_COMMANDS = {
+    "installation": re.compile(
+        r"^(?:(?:python3?\s+-m\s+)?pip3?\s+install|(?:npm|pnpm|yarn)\s+install|npm\s+ci"
+        r"|uv\s+sync|poetry\s+install)(?:\s|$)", re.I,
+    ),
+    "startup": re.compile(
+        r"^(?:docker(?:-|\s+)compose\s+up|(?:npm|pnpm|yarn)\s+(?:run\s+)?(?:start|dev|serve|preview)"
+        r"|python3?\s+(?:-m\s+(?!(?:pip|pytest|venv|build)\b)[\w.]+|(?:app|main|server|run)\.py"
+        r"|manage\.py\s+runserver)|(?:\./|bash\s+|sh\s+)(?:run|start)\.sh)(?:\s|$)", re.I,
+    ),
+}
+
+
+def manifest_kind(name: str, extension: str) -> str | None:
+    if REQUIREMENTS.fullmatch(name):
+        return "python"
+    return MANIFESTS.get(name) or MANIFEST_SUFFIXES.get(extension)
+
+
+def readme_evidence(text: str) -> dict[str, list[str]]:
+    headings = [re.sub(r"[ \t]+#+[ \t]*$", "", title or setext).strip().rstrip(":：")
+                for title, setext in README_HEADINGS.findall(text)]
+    commands = [line.strip().removeprefix("$ ").strip().strip("`")
+                for line in text.split("\n")]
+    evidence = {}
+    for topic, pattern in README_TOPICS.items():
+        sources = []
+        if any(re.fullmatch(pattern, heading, re.I) for heading in headings):
+            sources.append("heading")
+        command = README_COMMANDS.get(topic)
+        if command and any(command.match(line) for line in commands):
+            sources.append("command")
+        if sources:
+            evidence[topic] = sources
+    return evidence
 
 
 @dataclass(frozen=True)
@@ -56,10 +93,14 @@ class TextRule:
     evidence: str
 
 
+CLOUD_TOKEN = r"(?:AKID[A-Za-z0-9]{12,}|(?:AKIA|ASIA)[A-Z0-9]{12,})"
+GITHUB_PAT = r"(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,})"
+SK_TOKEN = r"sk-[A-Za-z0-9_-]{16,}"
+
 SECRET_RULES = (
-    TextRule("SEC001", re.compile(r"(?<![\w-])sk-[A-Za-z0-9_-]{16,}", re.ASCII),
+    TextRule("SEC001", re.compile(r"(?<![\w-])" + SK_TOKEN, re.ASCII),
              "Key with sk- prefix: [REDACTED]"),
-    TextRule("SEC002", re.compile(r"(?<![\w-])(?:AKID|AKIA|ASIA)[A-Z0-9]{12,}", re.ASCII),
+    TextRule("SEC002", re.compile(r"(?<![\w-])" + CLOUD_TOKEN, re.ASCII),
              "Cloud credential identifier: [REDACTED]"),
     TextRule("SEC003", re.compile(r"\bBearer[ \t]+([A-Za-z0-9._~+/-]{12,}={0,2})", re.I),
              "Bearer token: [REDACTED]"),
@@ -68,15 +109,24 @@ SECRET_RULES = (
     TextRule("SEC006", re.compile(
         r"""\b(?:api[_-]?key|access[_-]?(?:key|token)(?:[_-]?id)?|secret[_-]?(?:key|token)|"""
         r"""client[_-]?secret|auth[_-]?token|token|password|passwd|private[_-]?key)"""
-        r"""["']?[ \t]*[:=][ \t]*["']?([A-Za-z0-9._~+/@%!-]{8,}={0,2})""", re.I),
+        r"""["']?[ \t]*[:=][ \t]*"""
+        r"""(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|((?!#)[^\s"'{}(),;]+))""", re.I),
              "Credential-like assignment: [REDACTED]"),
+    TextRule("SEC007", re.compile(r"(?<![\w-])" + GITHUB_PAT + r"(?![A-Za-z0-9_])", re.ASCII),
+             "GitHub personal access token pattern: [REDACTED]"),
 )
 PLACEHOLDER = re.compile(
     r"(?:your|example|sample|dummy|placeholder|replace[_-]?me)(?:[_-]|$)"
-    r"|(?:changeme|password|redacted|null|undefined|x{8,}|0{8,})$",
+    r"|(?:changeme|password|redacted|null|undefined|x{8,}|0{8,}|\*+)$"
+    r"|(?:<[^<>]+>|\$\{[^{}]+\}|\$[A-Z_][A-Z0-9_]*|%[A-Z_][A-Z0-9_]*%|\{\{.*\}\})$",
     re.I,
 )
-LABEL_KEY_PREFIX = re.compile(r"sk-[A-Za-z0-9_-]{16,}|(?:AKID|AKIA|ASIA)[A-Z0-9]{12,}", re.ASCII)
+LABEL_KEY_PREFIX = re.compile("|".join((SK_TOKEN, CLOUD_TOKEN, GITHUB_PAT)), re.ASCII)
+REGEX_ARGUMENT = re.compile(
+    r"\b(?:re\.(?:compile|match|search)|new\s+RegExp)\s*\(\s*"
+    r"""(?:[rubf]{1,2})?(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)""",
+    re.I,
+)
 PATH_RULES = (
     TextRule("PATH001", re.compile(
         r"(?<![\w:/\\])(?i:[a-z]):[\\/]+(?:Users|Documents and Settings)[\\/]+[\w.-]", re.I),
@@ -101,14 +151,22 @@ def public_label(value: str) -> str:
 def secret_matches(line: str):
     for rule in SECRET_RULES:
         for match in rule.pattern.finditer(line):
-            if not match.lastindex or not PLACEHOLDER.match(match[1]):
+            if not match.lastindex:
                 yield rule
-                break
+                continue
+            value = next(group for group in match.groups() if group is not None).strip()
+            if len(value) >= 8 and not PLACEHOLDER.match(value):
+                yield rule
 
 
 def path_matches(line: str):
+    # Exclude the first quoted argument only, leaving paths elsewhere on the line visible.
+    regex_arguments = [match.span() for match in REGEX_ARGUMENT.finditer(line)]
     for rule in PATH_RULES:
         for match in rule.pattern.finditer(line):
-            if rule.id != "PATH002" or not PATH_RULES[0].pattern.match(line, match.start()):
+            position = match.start()
+            if any(start <= position < end for start, end in regex_arguments):
+                continue
+            if rule.id != "PATH002" or not PATH_RULES[0].pattern.match(line, position):
                 yield rule
                 break

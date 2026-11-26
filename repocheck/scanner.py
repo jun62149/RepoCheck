@@ -1,5 +1,4 @@
 import json
-import re
 import time
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
@@ -26,8 +25,14 @@ NOTICES = {
 }
 EXPECTED_EXCLUSIONS = {"binary", "symlink", "submodule"}
 DOC_EXTENSIONS = {".md", ".rst", ".adoc", ".org"}
-REGEX_CONTEXT = re.compile(r"\b(?:re\.(?:compile|match|search)|new\s+RegExp)\s*\(")
 EXAMPLE_DIRS = {"example", "examples", "sample", "samples", "fixture", "fixtures"}
+CONFIG_NAMES = {"config", "settings", "application", "appsettings", "launchsettings"}
+CONFIG_SUFFIXES = {".cfg", ".conf", ".ini", ".json", ".properties", ".toml", ".xml", ".yaml", ".yml"}
+SOURCE_SUFFIXES = {
+    ".bat", ".c", ".cmd", ".cpp", ".cs", ".fs", ".go", ".h", ".java", ".js",
+    ".jsx", ".kt", ".php", ".ps1", ".py", ".rb", ".rs", ".sh", ".ts", ".tsx", ".vb", ".vbs",
+}
+LOW_PRIORITY_DIRS = EXAMPLE_DIRS | {"build", "dist", "node_modules", "vendor"}
 NODE_START_SCRIPTS = {"start", "dev", "serve", "preview"}
 BINARY_PREFIXES = (b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
 
@@ -72,9 +77,7 @@ class Scanner:
             self.add_inventory(outcome.readmes, readme)
             if outcome.readmes and outcome.readmes[-1] is readme:
                 self.readmes[entry.path] = readme
-        ecosystem = rules.MANIFESTS.get(name) or rules.MANIFEST_SUFFIXES.get(extension)
-        if rules.REQUIREMENTS.fullmatch(name):
-            ecosystem = "python"
+        ecosystem = rules.manifest_kind(name, extension)
         if ecosystem:
             self.add_inventory(outcome.dependency_manifests, ProjectFile(path=path, kind=ecosystem, rule_id="INV003"))
         if name in rules.ENTRY_FILES:
@@ -89,7 +92,7 @@ class Scanner:
                 path=path, file_type=rules.WINDOWS_SCRIPTS[extension], evidence=extension,
                 message="Script presence is verified. Check whether startup depends on a Windows-specific runtime.",
             ))
-        if (name == ".env" or name.startswith(".env.")) and not rules.DOTENV_TEMPLATE.search(name):
+        if (name == ".env" or name.startswith(".env.")) and not rules.DOTENV_TEMPLATE.fullmatch(name):
             self.add_finding(Finding(
                 category="sensitive_information", severity="medium", certainty="observed", rule_id="SEC005",
                 path=path, evidence="Tracked dotenv file",
@@ -118,10 +121,19 @@ class Scanner:
             self.coverage.tree_complete = True
 
         def priority(entry: TreeEntry) -> int:
-            name = PurePosixPath(entry.path).name.lower()
-            if name.startswith(".env") or entry.path in self.readmes:
+            path = PurePosixPath(entry.path.lower())
+            if path.name == ".env" or path.name.startswith(".env."):
                 return 0
-            return 1 if name in rules.ENTRY_FILES or name == "package.json" else 2
+            if entry.path in self.readmes or path.name in rules.ENTRY_FILES or path.name in rules.CROSS_PLATFORM_FILES:
+                return 1
+            if any(part in LOW_PRIORITY_DIRS for part in path.parts[:-1]):
+                return 4
+            if rules.manifest_kind(path.name, path.suffix) or (
+                path.suffix in CONFIG_SUFFIXES
+                and (path.stem.split(".")[0] in CONFIG_NAMES or "config" in path.parts[:-1])
+            ):
+                return 2
+            return 3 if path.suffix in SOURCE_SUFFIXES else 4
 
         candidates = []
         planned_bytes = 0
@@ -174,12 +186,10 @@ class Scanner:
         lines = text.split("\n")
         if raw_path in self.readmes:
             short_lines = [line if len(line) <= self.limits.line_chars else "" for line in lines]
-            headings = " ".join(
-                match[0] or match[1] for match in rules.README_HEADINGS.findall("\n".join(short_lines))
-            )
-            self.readmes[raw_path].sections = [
-                topic for topic, pattern in rules.README_TOPICS.items() if re.search(pattern, headings, re.I)
-            ]
+            readme = self.readmes[raw_path]
+            evidence = rules.readme_evidence("\n".join(short_lines))
+            readme.sections = list(evidence)
+            readme.section_evidence = evidence
         if relative.name == "package.json":
             try:
                 manifest = json.loads(text)
@@ -194,7 +204,7 @@ class Scanner:
         example = (
             relative.suffix in DOC_EXTENSIONS or raw_path in self.readmes
             or any(part in EXAMPLE_DIRS for part in relative.parts[:-1])
-            or bool(rules.DOTENV_TEMPLATE.search(relative.name))
+            or bool(rules.DOTENV_TEMPLATE.fullmatch(relative.name))
         )
         for number, line in enumerate(lines, 1):
             if number % 64 == 1:
@@ -208,14 +218,13 @@ class Scanner:
                     path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
                     message="Credential-like text detected. Validity was not verified.",
                 ))
-            if not REGEX_CONTEXT.search(line):
-                for rule in rules.path_matches(line):
-                    self.add_finding(Finding(
-                        category="hardcoded_path", severity="info" if example else "medium", certainty="suspected",
-                        path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
-                        message=("Path literal in documentation or sample context."
-                                 if example else "Check whether this absolute path is required at runtime."),
-                    ))
+            for rule in rules.path_matches(line):
+                self.add_finding(Finding(
+                    category="hardcoded_path", severity="info" if example else "medium", certainty="suspected",
+                    path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
+                    message=("Path literal in documentation or sample context."
+                             if example else "Check whether this absolute path is required at runtime."),
+                ))
 
 
 def scan_repository(url: str, limits: Limits = DEFAULT_LIMITS) -> tuple[ScanResult, int]:
