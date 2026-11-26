@@ -1,0 +1,5 @@
+{"platform": "Windows", "python": "3.12.7", "git": "git version 2.55.0.windows.5", "proxy_env_present": [], "git_proxy_configured": false}
+{"probe": "normal", "seconds": 1.72, "state": "success", "sha": "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d"}
+{"probe": "normal_without_proxy_env", "state": "identical_no_proxy_env"}
+{"probe": "isolated", "seconds": 1.55, "state": "success", "sha": "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d"}
+{"probe": "actual_scan", "http_status": 200, "status": "completed", "sha": "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d", "error": null, "text_files": 1, "no_new_temp_directories": false}

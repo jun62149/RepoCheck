@@ -35,7 +35,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/scans -Method Post -ContentType '
 | `partial` | 200 | 返回已取得的证据，并在 `warnings` 或 `coverage.skipped` 说明遗漏。 |
 | `failed` | 4xx / 5xx | 校验、容量、克隆或读取失败。结构化原因见 `error.code`。 |
 
-`commit_sha` 是实际扫描的默认分支 Commit。时间字段使用 UTC。README 的 `sections: null` 表示未分析文本，空数组表示已分析但未识别到目标标题。覆盖率与规则含义见[阶段交付报告](STAGE1_DELIVERY_REPORT.md)。默认预算和基于 Git 对象的扫描方式见[开发决策](docs/decisions.md)。
+`commit_sha` 是实际扫描的默认分支 Commit。时间字段使用 UTC。README 的 `sections: null` 表示未分析文本，空数组表示已分析但未识别到线索。`section_evidence` 以 `heading` 和 `command` 标明线索来源。默认预算和 Git 对象扫描详见[开发决策](docs/decisions.md)。历史基线与规则变更见[Stage 1 交付报告](STAGE1_DELIVERY_REPORT.md)和[Stage 2 审计报告](STAGE2_AUDIT_REPORT.md)。
 
 ## 更新跟踪设计
 

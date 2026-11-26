@@ -1,0 +1,108 @@
+.F..FF..FFFF........FF..FFFFFF..F.FF..............                       [100%]
+================================== FAILURES ===================================
+E   AssertionError: assert 'SEC002' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC002' in set()
+E   AssertionError: assert 'SEC007' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC007' in set()
+E   AssertionError: assert 'SEC007' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC007' in set()
+E   AssertionError: assert 'SEC006' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC006' in set()
+E   AssertionError: assert 'SEC006' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC006' in set()
+E   AssertionError: assert 'SEC006' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC006' in set()
+E   AssertionError: assert 'SEC006' in set()
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:78: AssertionError: assert 'SEC006' in set()
+E   assert 1 == 2
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:98: assert 1 == 2
+E   AssertionError: Synthetic value appeared in a public output
+    assert 'ghp_StageTw...000000000000' not in '{"status":"....1 200 OK"\n'
+      
+      'ghp_StageTwoSyntheticOnly000000000000000' is contained here:
+        s/archive-ghp_StageTwoSyntheticOnly000000000000000.ps1","line":null,"file_type":"powershell","evidence":".ps1","message":"Script presence is verified. Check whether startup depends on a Windows-specific runtime."}],"warnings":[],"error":null}DEBUG    asyncio:proactor_events.py:634 Using proactor: IocpProactor
+      ?           ++++++++++++++++++++++++++++++++++++++++
+        INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/v1/scans "HTTP/1.1 200 OK"
+------------------------------ Captured log call ------------------------------
+DEBUG    asyncio:proactor_events.py:634 Using proactor: IocpProactor
+INFO     httpx:_client.py:1740 HTTP Request: POST http://test/api/v1/scans "HTTP/1.1 200 OK"
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:112: AssertionError: Synthetic value appeared in a public output
+E   AssertionError: assert set() == {('worker.js'...2, 'PATH004')}
+      
+      Extra items in the right set:
+      ('worker.js', 1, 'PATH004')
+      ('worker.py', 1, 'PATH003')
+      ('worker.py', 2, 'PATH004')
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:153: AssertionError: assert set() == {('worker.js'...2, 'PATH004')}
+E   AssertionError: assert [] == ['installation', 'startup']
+      
+      Right contains 2 more items, first extra item: 'installation'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:176: AssertionError: assert [] == ['installation', 'startup']
+E   AssertionError: assert [] == ['installation', 'startup']
+      
+      Right contains 2 more items, first extra item: 'installation'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:176: AssertionError: assert [] == ['installation', 'startup']
+E   AssertionError: assert [] == ['installation', 'startup']
+      
+      Right contains 2 more items, first extra item: 'installation'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:176: AssertionError: assert [] == ['installation', 'startup']
+E   AssertionError: assert [] == ['startup']
+      
+      Right contains one more item: 'startup'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:176: AssertionError: assert [] == ['startup']
+E   AssertionError: assert [] == ['installation', 'startup']
+      
+      Right contains 2 more items, first extra item: 'installation'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:176: AssertionError: assert [] == ['installation', 'startup']
+E   AssertionError: assert ['installation'] == []
+      
+      Left contains one more item: 'installation'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:176: AssertionError: assert ['installation'] == []
+E   AssertionError: assert set() == {'z-service/....c/handler.py'}
+      
+      Extra items in the right set:
+      'z-service/config/settings.yaml'
+      'z-service/requirements.txt'
+      'z-service/src/handler.py'
+      'z-service/.env.production'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:211: AssertionError: assert set() == {'z-service/....c/handler.py'}
+E   AssertionError: assert {'.env', '.en...v.production'} == {'.env', '.en...v.production'}
+      
+      Extra items in the right set:
+      '.env.example.production'
+      Use -v to get more diff
+C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:222: AssertionError: assert {'.env', '.en...v.production'} == {'.env', '.en...v.production'}
+============================== warnings summary ===============================
+tests\test_stage2_audit.py:147
+  C:\docm\projects\RepoCheck\tests\test_stage2_audit.py:147: SyntaxWarning: invalid escape sequence '\d'
+    "worker.py": 'pattern = re.compile(r"\d+"); data_dir = "/home/developer/data"\n'
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[akid-mixed-case]
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[classic-pat]
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[fine-grained-pat]
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[json-special-value]
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[yaml-special-value]
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[python-special-value]
+FAILED tests/test_stage2_audit.py::test_specialized_and_generic_secret_rules[dotenv-special-value]
+FAILED tests/test_stage2_audit.py::test_multiple_credentials_on_one_line - as...
+FAILED tests/test_stage2_audit.py::test_pat_in_tracked_path_is_redacted_in_success_response
+FAILED tests/test_stage2_audit.py::test_path_beside_regex_is_still_detected
+FAILED tests/test_stage2_audit.py::test_readme_instruction_clues[review-example]
+FAILED tests/test_stage2_audit.py::test_readme_instruction_clues[chinese-prose]
+FAILED tests/test_stage2_audit.py::test_readme_instruction_clues[commands-only]
+FAILED tests/test_stage2_audit.py::test_readme_instruction_clues[compose] - A...
+FAILED tests/test_stage2_audit.py::test_readme_instruction_clues[node] - Asse...
+FAILED tests/test_stage2_audit.py::test_readme_instruction_clues[irrelevant-keywords]
+FAILED tests/test_stage2_audit.py::test_constrained_scan_prioritizes_config_manifests_and_source
+FAILED tests/test_stage2_audit.py::test_dotenv_template_marker_is_only_a_suffix
+18 failed, 32 passed, 1 warning in 5.43s

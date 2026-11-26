@@ -25,3 +25,24 @@ Stage 1 使用 OpenAI Codex 编写后端、规则、测试和交付材料，阅�
 ## 尚待验证
 
 生产级资源隔离、异常终止后残留临时目录、大型或恶意 Git 对象包、真实限流及特殊编码仓库仍待验证。凭据规则仅匹配有限模式，文档、测试数据和其他含义相近的文本可能触发线索。完整已知限制见[阶段交付报告](STAGE1_DELIVERY_REPORT.md)。
+
+## Stage 2 独立审计记录
+
+外部 ChatGPT 审查者阅读 Stage 1 报告后提出 A01–A08 疑点。项目负责人审核要求并选定反例，包括同一行的 Python 正则与硬编码路径、没有主题标题的 README 和 dotenv 模板变体。Codex 复跑基线、构造合成数据与 Git fixture、执行审查、保存输出、修复已证实的缺陷并复测。这是外部审查、人工审核和 AI 开发执行共同完成的工作。
+
+Stage 1 原有 32 项测试在 Windows 通过。新增测试在业务代码变更前执行，实测 18 项失败、32 项通过。修复后新增 50 项全部通过，Windows 和 WSL 的 82 项全量回归均通过。实现和测试提交为 `0ecea882863e33b7821d6244b91d7d506155d253`。审计范围、原始失败证据和失败节点见 [Stage 2 审计报告](STAGE2_AUDIT_REPORT.md)。
+
+### 代表性真实案例 A04
+
+Stage 1 由 Codex 实现的扫描器先检查整行是否包含正则调用标记。外部 ChatGPT 审查者指出，同一行可能同时包含正则模式和业务路径。项目负责人采用 `pattern = re.compile(r"\d+"); data_dir = "/home/developer/data"` 作为反例。Codex 在 `test_path_beside_regex_is_still_detected` 中加入该例和两个同类控制。修复前返回空集合，预期为三条路径命中。原因是 `Scanner.inspect_text` 把整行交给正则上下文判定，导致独立的路径赋值也被跳过。修复在 `repocheck/rules.py` 中把过滤限制到已识别调用的第一个带引号参数，`repocheck/scanner.py` 对同一行的其他位置继续检查。该反例、纯正则和 URL 控制组、全量回归均通过，提交同上。 [真实修复前输出](docs/stage2-before.txt)
+
+### 其余已验证缺陷
+
+| 疑点与 Stage 1 实现 | 项目负责人采用的场景与修复前结果 | 最小修复及对应测试 |
+| --- | --- | --- |
+| A03，专用规则使用大写 AKID 后缀且缺少 PAT。通用值字符集有限，规则每行保留第一条，路径遮蔽的已知形态也缺少 PAT。 | 混合 AKID、两类 PAT、四种常见文件的特殊字符密码均漏报。同一行的两条通用匹配只返回 1 条。合成 PAT 文件名出现在成功 JSON 的路径字段。 | `repocheck/rules.py` 扩展有证据支持的形态，增加 `SEC007`，有限解析引号值并检查模板占位，按候选报告且共享路径遮蔽规则。`test_specialized_and_generic_secret_rules`、`test_multiple_credentials_on_one_line`、`test_pat_in_tracked_path_is_redacted_in_success_response` 修复后通过。 |
+| A05，README 仅分析标题关键词。 | 给定 README、中文说明、裸命令、Compose 和 Node 示例未识别出主题，统计标题误返安装线索。 | `repocheck/rules.py` 检查明确标题和命令，`repocheck/scanner.py` 与 `repocheck/models.py` 区分标题和命令证据。`test_readme_instruction_clues` 所有参数均通过。 |
+| A06，未被专门优先的文件按 Git 树顺序竞争文本名额。 | 20 个排序靠前的 SVG 抢占名额，四个关键文件的内容命中均缺失，状态已正确为 `partial`。 | `repocheck/scanner.py` 保留确定顺序并重排配置、依赖和源码。`test_constrained_scan_prioritizes_config_manifests_and_source` 修复后四个文件均有证据。 |
+| A07，模板标记可命中 dotenv 名称的中间部分。 | `.env.example.production` 漏报存在事实。模板内的合成密钥原先可检出。 | `repocheck/rules.py` 与 `repocheck/scanner.py` 只按最后一个独立后缀归类。`test_dotenv_template_marker_is_only_a_suffix` 和 `test_dotenv_template_contents_are_still_scanned` 均通过。 |
+
+A01/A02 两个平台均能直连 GitHub 且没有有效代理配置，真实代理依赖的验证条件不足。A08 的边界控制未证实缺陷。有效代理场景、生产硬配额以及未知凭据格式仍在当前证据范围之外。
