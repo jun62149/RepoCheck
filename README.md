@@ -1,10 +1,29 @@
-# RepoCheck
+# RepoCheck — Git 仓库接入体检
 
-RepoCheck 对公开 GitHub 仓库的默认分支 Commit 做静态体检。中文 Web 工作台展示项目完整度、可解释的接入就绪度评分和脱敏的风险清单。扫描报告标注实际 Commit 和覆盖范围，实际运行能力需要单独验证。
+输入公开 GitHub 仓库链接，查看该 Commit 的项目完整度、跨平台风险、疑似凭据和可解释的接入就绪度评分。
 
-## 安装
+## Docker 快速启动
 
-需要 Python 3.12、PATH 中可用的 Git CLI 和 Node.js 22.12+ 或 24。Windows PowerShell 示例：
+在仓库根目录运行，需要 Docker Engine 和 Docker Compose。
+
+~~~bash
+docker compose up --build
+~~~
+
+打开 [http://localhost:8000](http://localhost:8000)，点击示例填充或输入自己的公开 GitHub 仓库。使用 `docker compose ps` 查看健康状态，使用 `docker compose down` 停止。Swagger UI 位于 [http://localhost:8000/docs](http://localhost:8000/docs)。若本机 8000 已被使用，可设置 `REPOCHECK_PORT`，例如在 PowerShell 运行 `$env:REPOCHECK_PORT='18000'` 后重跑 Compose，并访问 `http://localhost:18000`。
+
+![RepoCheck 真实 Flask 仓库扫描报告](docs/screenshots/06-compose-flask-report.png)
+
+## 可以检查什么
+
+- README 的安装、配置和启动线索，依赖清单，候选启动入口与跨平台相关文件。
+- Windows 脚本、环境绑定绝对路径和疑似凭据。风险清单支持按等级和类别筛选，证据不含原文密钥。
+- 五维接入就绪度和逐项原因。报告保留 Commit SHA、规则版本、实际覆盖和跳过项。
+- 规则整改建议和可选 AI 接入建议。可先查看报告，再选择是否请求模型。
+
+## Windows 和 Linux 本地开发
+
+需要 Python 3.12、Git CLI 和 Node.js 22.12+ 或 24。Windows PowerShell：
 
 ~~~powershell
 py -3.12 -m venv .venv
@@ -13,50 +32,81 @@ npm --prefix frontend ci
 npm --prefix frontend run typecheck
 npm --prefix frontend run build
 .\.venv\Scripts\python.exe -m pytest -q
-~~~
-
-Linux 上使用 `python3.12 -m venv .venv`，将上述 Python 可执行路径换为 `.venv/bin/python`。只运行 API 时可安装 `requirements.txt`。
-
-## 配置与启动
-
-~~~powershell
 .\.venv\Scripts\python.exe -m uvicorn repocheck.api:app --host 127.0.0.1 --port 8000 --no-access-log
 ~~~
 
-构建完成后打开 [RepoCheck 工作台](http://127.0.0.1:8000/)，可快捷填充小仓库 `octocat/Hello-World`。开发 Vue 时，可另开终端运行 `npm --prefix frontend run dev`，在 `127.0.0.1:5173` 访问，Vite 将 API 请求转发到 `127.0.0.1:8000`。
+Linux 在独立的项目目录创建虚拟环境：
 
-Swagger UI 位于 `/docs`，OpenAPI 定义位于 `/openapi.json`。可在 Swagger 发起扫描，也可用 PowerShell。
-
-~~~powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/scans -Method Post -ContentType 'application/json' -Body '{"url":"https://github.com/octocat/Hello-World.git"}' | ConvertTo-Json -Depth 8
+~~~bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+npm --prefix frontend ci
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+.venv/bin/python -m pytest -q
+.venv/bin/python -m uvicorn repocheck.api:app --host 127.0.0.1 --port 8000 --no-access-log
 ~~~
 
-输入接受 `https://github.com/owner/repository`，支持可选的 `.git` 后缀和末尾斜杠。请求同步返回。健康检查验证 API 进程可响应。
+Vue 开发时可在后端运行期间另起 `npm --prefix frontend run dev`，打开 `http://127.0.0.1:5173`。Vite 会将 API 请求转发至本地后端。构建后 FastAPI 在同源提供页面和 API。
 
-| 扫描状态 | HTTP | 含义 |
-| --- | --- | --- |
-| `completed` | 200 | 扫描在配置预算内完成。覆盖字段可包含二进制、符号链接、子模块等既定排除项。 |
-| `partial` | 200 | 返回已取得的证据，并在 `warnings` 或 `coverage.skipped` 说明遗漏。 |
-| `failed` | 4xx / 5xx | 校验、容量、克隆或读取失败。结构化原因见 `error.code`。 |
-
-`commit_sha` 是实际扫描的默认分支 Commit。时间字段使用 UTC。README 的 `sections: null` 表示未分析文本，空数组表示已分析但未识别到线索。`section_evidence` 以 `heading` 和 `command` 标明线索来源。默认预算和 Git 对象扫描详见[开发决策](docs/decisions.md)。历史基线与规则变更见[Stage 1 交付报告](STAGE1_DELIVERY_REPORT.md)和[Stage 2 审计报告](STAGE2_AUDIT_REPORT.md)。
+~~~powershell
+Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/api/v1/scans -Method Post -ContentType 'application/json' -Body '{"url":"https://github.com/petersimeth/basic-flask-template"}' | ConvertTo-Json -Depth 8
+~~~
 
 ## 可选 AI 建议
 
-扫描和评分默认可直接使用。开启建议时，由服务端管理员复制 `.env.example` 为本地 `.env` 并填写配置。`AI_BASE_URL` 是支持 Chat Completions JSON 模式的 API 根地址，例如以 `/v1` 结尾的地址。`AI_ENABLED` 设置为 `true`，`AI_TIMEOUT_SECONDS` 可在 1 到 60 秒之间配置。
+默认可直接扫描和评分。启用时复制 `.env.example` 为本地 `.env`，填写下列配置，再启动服务。Compose 用项目根目录的 `.env` 提供这五项配置；本地 Uvicorn 启动命令加 `--env-file .env`。
 
-~~~powershell
-.\.venv\Scripts\python.exe -m uvicorn repocheck.api:app --host 127.0.0.1 --port 8000 --env-file .env --no-access-log
+| 变量 | 用途 |
+| --- | --- |
+| `AI_ENABLED` | 设置为 `true` 开启建议 |
+| `AI_BASE_URL` | 支持 Chat Completions JSON 模式的 API 根地址，通常以 `/v1` 结尾 |
+| `AI_API_KEY`、`AI_MODEL` | 由服务端配置，密钥留在本地 |
+| `AI_TIMEOUT_SECONDS` | 默认 20 秒，支持 1–60 秒 |
+
+点击「生成 AI 建议」时，服务端发送限量脱敏摘要。在 AI 未配置、超时或输出格式错误时，客观评分和规则整改建议仍可使用。
+
+## 系统架构
+
+~~~mermaid
+flowchart LR
+    B[Vue 3 工作台] --> A[FastAPI 同源 API]
+    A --> G[Git CLI 浅裸克隆]
+    G --> T[固定 Commit 的树和 Blob]
+    T --> S[静态规则与覆盖统计]
+    S --> R[确定性评分与风险汇总]
+    R --> B
+    R --> M[短期脱敏摘要]
+    B -->|用户请求建议| M
+    M --> O[可选模型与结构校验]
+    O --> B
 ~~~
 
-扫描完成后点击「生成 AI 建议」。服务端在内存中短期保留评分和有限的脱敏摘要。用户请求携带 `report_id`，模型输入省去仓库名称、文件路径、源码和 README 内容。AI 不可用时可以继续查看规则整改建议。评分细则、数据边界和验证记录见 [Stage 3 交付报告](STAGE3_DELIVERY_REPORT.md)。
+扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。评分版本 `1.0`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。 [扫描规则](STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [规则修订](STAGE2_AUDIT_REPORT.md) · [评分细则](STAGE3_DELIVERY_REPORT.md#2-确定性评分规则)
 
-## 更新跟踪设计
+## 仓库更新追踪设计
 
-Stage 1 每次请求扫描一次 GitHub 默认分支快照。后续可按以下方案跟踪更新。
+当前每次请求扫描一次默认分支的固定快照。响应有仓库标识、`commit_sha`、UTC 扫描时间、`scan_rule_version`、`score.score_version`、扫描状态和覆盖限制。`report_id` 只引用短期 AI 摘要。以下为未来的复用与更新设计。
 
-1. 定期以 `git ls-remote --symref <url> HEAD` 获取默认分支和 SHA。与最后成功报告的 SHA 相同且扫描规则和预算版本有效时，直接复用报告。默认分支切换也通过 HEAD 结果发现。
-2. 新 SHA 到达后，在能获取两个 Git 树时用 `git diff-tree -r -z` 定位新增、修改及删除。按 Blob ID 和规则版本复用文本检测结果，再按新树的路径重组文件级风险及完整度。路径改变时重新评估文档、示例和文件名规则。缺少对比树、预算配置或规则变更使覆盖不可比较时，对新快照全量扫描。
-3. 对报告保存结果实际读取的 `commit_sha`、默认分支、扫描时间、扫描器与规则版本及覆盖状态。发现更新和取得快照之间如有移动，以实际读取的 SHA 标记报告。
-4. 访问失败或遇到限流时，尊重上游 `Retry-After` 并指数退避带抖动。继续展示最近成功报告并标记其 SHA、生成时间和过期状态。没有成功报告时展示失败原因，待重试后再生成结果。
+### 发现更新和复用报告
+
+用受同一地址白名单、协议和 TLS 规则约束的 `git ls-remote --symref <url> HEAD` 查询默认分支和 SHA。可用同等受限的 GitHub API 替代。比较上次报告的 SHA，并记录默认分支切换。同一 SHA 且配置兼容时可复用。新 SHA 触发更新分析。探测与克隆之间若 HEAD 变化，以实际读取的 Commit 标记报告。
+
+报告键由规范化 GitHub 仓库标识、Commit SHA、扫描规则版本、评分规则版本、扫描配置及覆盖预算组成。完整报告和部分报告分开管理，部分覆盖的缓存保持其原有状态。规则、限制和配置变化时重新检查缓存是否适用。
+
+### 减少全量重算
+
+在两个 Git 树都可得时，用 `git diff-tree -r -z` 定位增删改和重命名。按 Blob ID 及相关内容规则、解码和读取预算复用文件内容分析。新路径、模板命名、文档或示例语境仍会改变规则结果，重命名后按新路径重判。README 或依赖和入口变化会影响全局证据。覆盖、文件分组、风险汇总和评分基于新树重算。浅克隆无法取得旧 Commit 或可靠差异时，对新快照执行完整扫描。
+
+### 网络失败或限流
+
+持久化后可保留上一次有效报告，附上旧 Commit、生成时间和过期状态。GitHub 限流或短暂网络错误按有限次数退避重试，结合上游 `Retry-After` 和抖动。仍失败时保留错误和最近可用结果。没有历史结果则直接显示失败原因。这些复用、持久化和更新流程目前属于设计。
+
+## 安全与限制
+
+- 获取地址限 GitHub HTTPS 根地址。Git 禁用重定向、互动凭据及未受控配置继承。仓库代码不执行，符号链接和子模块不展开。
+- Compose 默认仅发布到 `127.0.0.1:8000`，以非 root 身份运行一个应用进程。Git 临时目录为 384 MiB tmpfs；应用内 128 MiB 克隆检查是轮询软阈值。tmpfs 的使用计入容器内存。
+- 静态规则无法证明能启动或没有秘密。当前覆盖默认分支，超大文件、非支持编码、子模块、Git LFS 内容和预算外文件可能遗漏。AI 输出需要人工复核。
+
+[最终交付报告与实测数据](FINAL_DELIVERY_REPORT.md) · [AI 使用与真实反例](AI_USAGE.md) · [阶段验证与截图](STAGE3_DELIVERY_REPORT.md)

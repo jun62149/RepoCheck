@@ -26,6 +26,9 @@ const link = computed(() => {
   const value = report.value?.repository?.url
   return value && validRepository(value) ? value : null
 })
+const highCredentials = computed(() => report.value?.findings.some(
+  item => item.category === 'sensitive_information' && item.severity === 'high',
+) ?? false)
 const skipList = computed(() => Object.entries(report.value?.coverage.skipped ?? {}))
 const warnings = computed(() => report.value?.warnings.filter(warning =>
   !(warning.code in (report.value?.coverage.skipped ?? {})),
@@ -199,12 +202,15 @@ function fillExample() {
           <div><span>已枚举条目</span><strong>{{ report.coverage.entries_seen }}</strong></div>
           <div><span>报告时间</span><strong class="scan-date">{{ formatTime(report.finished_at) }}</strong></div>
         </div>
+        <ElAlert v-if="highCredentials" class="feedback credential-alert" type="error" show-icon :closable="false"
+                 title="优先整改：发现高风险疑似凭据"
+                 description="请先由维护者确认，若有效则撤销或轮换。该事项独立于总体就绪度评分。" />
         <div v-if="report.status === 'partial'" class="feedback">
           <ElAlert title="扫描覆盖有限，评分暂定。未检查的文件仍可能含有风险。" type="warning" show-icon :closable="false" />
         </div>
         <details class="file-group coverage-details" :open="report.status === 'partial'">
           <summary>覆盖范围和跳过原因 <span>{{ skipList.length }} 类</span></summary>
-          <p>{{ report.coverage.tree_complete ? 'Git 树枚举完成。' : 'Git 树枚举未完成。' }} 可见普通文件 {{ report.coverage.regular_files_seen }} 个，实际读取 {{ report.coverage.files_read }} 个。</p>
+          <p>{{ report.coverage.tree_complete ? 'Git 树枚举完成。' : 'Git 树枚举未完成。' }} 可见普通文件 {{ report.coverage.regular_files_seen }} 个，实际读取 {{ report.coverage.files_read }} 个。扫描规则 v{{ report.scan_rule_version }}。</p>
           <ul v-if="skipList.length || warnings.length" class="skip-list">
             <li v-for="[code, count] in skipList" :key="code">{{ warningText(code) }} <strong>{{ count }}</strong></li>
             <li v-for="warning in warnings" :key="warning.code">{{ warningText(warning.code) }}</li>

@@ -17,6 +17,7 @@ from .scoring import ReadinessScore, score_scan
 
 
 class ScanReport(ScanResult):
+    scan_rule_version: str = "2.0"
     score: ReadinessScore | None = None
     risk_summary: RiskSummary | None = None
     report_id: str | None = None

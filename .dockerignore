@@ -1,0 +1,17 @@
+# Build context allowlist. Local environment files and generated artifacts stay out.
+**
+!Dockerfile
+!requirements.txt
+!requirements-dev.txt
+!repocheck/
+!repocheck/*.py
+!tests/
+!tests/*.py
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**

@@ -50,6 +50,7 @@ export interface RiskSummary {
 }
 
 export interface ScanReport {
+  scan_rule_version: string
   status: 'completed' | 'partial' | 'failed'
   repository: { url: string; owner: string; name: string } | null
   commit_sha: string | null
