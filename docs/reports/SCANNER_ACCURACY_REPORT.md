@@ -13,7 +13,7 @@
 | PATH002 `tests/unit/test_prediction.py:43` | Blob 第 43 行为 `fake = Path("C:/definitely/missing/reg.pkl")`，第 44–45 行将它作为替换值注入。`finally:` 在第 50 行。该样本的报告行号准确。 | 模拟缺失模型的路径保留为信息级。 |
 | PATH004 `docker/Dockerfile:39、40、44` 和 `docker/Dockerfile.gpu:33` | 四条属于容器构建指令中的 APT 源配置或缓存路径。 | 四条均保留为信息级。 |
 
-修复前 `ai-finance-agent` 共 8 条命中，1 条明确误报，7 条上下文误判。[修复前 API 响应](docs/scanner-accuracy/before.json)
+修复前 `ai-finance-agent` 共 8 条命中，1 条明确误报，7 条上下文误判。[修复前 API 响应](../scanner-accuracy/before.json)
 
 ## 修复与边界
 
@@ -35,11 +35,11 @@
 | is-odd · Node.js | `a80ee0d831a8ee69f1fad5b4673491847975eb26` | 12/12，12,458 B | 0/0/0/0 → 0/0/0/0 | 96 → 96 | 2.117 → 2.019 |
 | cast · Go | `d8e892d16caba3fc13f781dcf4b3f4dd8976999c` | 39/39，112,119 B | 0/0/0/0 → 0/0/0/0 | 92 → 92 | 2.575 → 2.358 |
 
-`ai-finance-agent` 分数变化来自原评分公式的输入变化。跨平台维度由 12 到 20，敏感信息维度由 0 到 15，部分扫描的覆盖扣分仍生效。两个无命中的仓库提供负对照。[对照仓库修复前数据](docs/scanner-accuracy/controls-before.jsonl) · [全部修复后数据](docs/scanner-accuracy/after.jsonl)
+`ai-finance-agent` 分数变化来自原评分公式的输入变化。跨平台维度由 12 到 20，敏感信息维度由 0 到 15，部分扫描的覆盖扣分仍生效。两个无命中的仓库提供负对照。[对照仓库修复前数据](../scanner-accuracy/controls-before.jsonl) · [全部修复后数据](../scanner-accuracy/after.jsonl)
 
 ## 标注与实测精确率
 
-评测单位是仓库、Blob、行号、规则及同规则重复序号。前后共复核 116 个不同命中样本，修复后无新命中位置，保留 88 个。项目负责人提供真实使用中的三组线索，Codex 以固定 Blob 复核这几条并对其余样本做辅助标注。测试中人工构造的反例不计入真实仓库精确率。对留在仓库里的已知合成凭据，格式命中仍可复核，风险评测按原始上下文记为错置。无法判断的样本单独统计。[逐条标注、Blob SHA 和证据摘要](docs/scanner-accuracy/labels.csv)
+评测单位是仓库、Blob、行号、规则及同规则重复序号。前后共复核 116 个不同命中样本，修复后无新命中位置，保留 88 个。项目负责人提供真实使用中的三组线索，Codex 以固定 Blob 复核这几条并对其余样本做辅助标注。测试中人工构造的反例不计入真实仓库精确率。对留在仓库里的已知合成凭据，格式命中仍可复核，风险评测按原始上下文记为错置。无法判断的样本单独统计。[逐条标注、Blob SHA 和证据摘要](../scanner-accuracy/labels.csv)
 
 | 样本范围 | 阶段 | 命中 | 合理命中 | 明确误报 | 上下文错置 | 不确定 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -56,7 +56,7 @@
 
 ## 回归与限制
 
-- 修复前运行 `python -m pytest -q --tb=short tests/test_scanner_accuracy.py`，11 项失败、1 项通过。4 个行号用例当时从 Blob 读出的原始字节均符合预期，失败原因是示例路径仍被评为中风险。修复期间给弱字面量用例补充了环境变量名称的检查，保留了初次失败输出。[修复前输出](docs/scanner-accuracy/tests-before.txt)
-- 修复后专项 12 项通过。Windows 全量 `python -m pytest -q` 和隔离的 Docker 测试镜像各有 **158 项通过**，包括原有 146 项。两边均出现 Git fixture 中无效转义的 13 条语法警告。`docker compose up -d --build --wait --wait-timeout 60 repocheck` 构建成功，服务健康。[修复后专项输出](docs/scanner-accuracy/tests-after.txt)
+- 修复前运行 `python -m pytest -q --tb=short tests/test_scanner_accuracy.py`，11 项失败、1 项通过。4 个行号用例当时从 Blob 读出的原始字节均符合预期，失败原因是示例路径仍被评为中风险。修复期间给弱字面量用例补充了环境变量名称的检查，保留了初次失败输出。[修复前输出](../scanner-accuracy/tests-before.txt)
+- 修复后专项 12 项通过。Windows 全量 `python -m pytest -q` 和隔离的 Docker 测试镜像各有 **158 项通过**，包括原有 146 项。两边均出现 Git fixture 中无效转义的 13 条语法警告。`docker compose up -d --build --wait --wait-timeout 60 repocheck` 构建成功，服务健康。[修复后专项输出](../scanner-accuracy/tests-after.txt)
 - 保留的高风险仍受合成测试凭据影响，通用规则也仍可能把配置名称标为弱线索。参数化测试、生成源码的字符串及容器挂载路径若缺少已识别的上下文，仍可能被列为路径风险。Python 文本回退不具备完整语义，其他语言也可能出现类似局限。
 - 样本偏测试密集仓库。两个真实运行路径的保留率只描述这一批样本，合成测试通过率不能推导真实仓库检测准确率。缺少完整的真实凭据和路径正例标注，也未穷举复核未命中文件，因此不估计真实召回率。

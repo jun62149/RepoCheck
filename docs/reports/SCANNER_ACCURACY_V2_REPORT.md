@@ -4,7 +4,7 @@
 
 ## 剩余风险的根因与处理
 
-逐条复核第一轮报告剩余的 39 条高、中风险上下文错置及 1 条不确定结果。原标注 ID 可在本轮明细中直接对应。表中的评分影响指同等级或同一规则聚合后的扣分，并非逐命中累加。[第一轮标注](docs/scanner-accuracy/labels.csv) · [本轮逐条明细](docs/scanner-accuracy-v2/labels.csv)
+逐条复核第一轮报告剩余的 39 条高、中风险上下文错置及 1 条不确定结果。原标注 ID 可在本轮明细中直接对应。表中的评分影响指同等级或同一规则聚合后的扣分，并非逐命中累加。[第一轮标注](../scanner-accuracy/labels.csv) · [本轮逐条明细](../scanner-accuracy-v2/labels.csv)
 
 | 根因与样本数 | 原语境和规则 | 原评分影响和修复依据 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@
 
 ## 六仓库固定 Commit 回归
 
-严重度为高／中／低／信息。各仓库前后读取字节数、文本覆盖、跳过原因和扫描状态均一致。耗时是两次实测端到端值，包含 GitHub 网络及克隆，两次任务的并发环境也可能不同。[第一轮最终响应](docs/scanner-accuracy/after.jsonl) · [本轮响应](docs/scanner-accuracy-v2/regression-after.jsonl)
+严重度为高／中／低／信息。各仓库前后读取字节数、文本覆盖、跳过原因和扫描状态均一致。耗时是两次实测端到端值，包含 GitHub 网络及克隆，两次任务的并发环境也可能不同。[第一轮最终响应](../scanner-accuracy/after.jsonl) · [本轮响应](../scanner-accuracy-v2/regression-after.jsonl)
 
 | 仓库 | 固定 Commit | 文本／普通文件 | 严重度前 → 后 | 总分前 → 后 | 秒前 → 后 |
 | --- | --- | ---: | --- | --- | --- |
@@ -47,7 +47,7 @@
 
 ## 留出仓库
 
-实现前通过 GitHub 固定两个 Commit，只记录 SHA。冻结规则、完成本地回归后才读取扫描输出、比对 Blob 并标注，两者均未用于调整规则。基线使用初始 RepoCheck 源码归档，在容器里调用同一个扫描 API。两版覆盖数据及分数一致。[留出基线](docs/scanner-accuracy-v2/holdout-before.jsonl) · [留出复扫](docs/scanner-accuracy-v2/holdout-after.jsonl) · [逐条核对](docs/scanner-accuracy-v2/labels.csv)
+实现前通过 GitHub 固定两个 Commit，只记录 SHA。冻结规则、完成本地回归后才读取扫描输出、比对 Blob 并标注，两者均未用于调整规则。基线使用初始 RepoCheck 源码归档，在容器里调用同一个扫描 API。两版覆盖数据及分数一致。[留出基线](../scanner-accuracy-v2/holdout-before.jsonl) · [留出复扫](../scanner-accuracy-v2/holdout-after.jsonl) · [逐条核对](../scanner-accuracy-v2/labels.csv)
 
 | 留出仓库 | 固定 Commit 与覆盖 | 严重度前 → 后 | 总分 | 秒前 → 后 |
 | --- | --- | --- | ---: | --- |
@@ -58,6 +58,6 @@
 
 ## 控制组与剩余限制
 
-- 原有 158 项测试保留，新增 7 项覆盖测试与文档中的未知凭据保持高风险、PEM 正文对照、同一行合成和未知专用格式、路径样例与实际文件访问、脱敏和评分资格。Windows 全量 **165 项通过**，Docker 无网络全量 **165 项通过**。保留旧的 13 条 fixture 无效转义警告。Compose 生产构建和健康检查通过。[新增控制组](tests/test_scanner_context.py)
+- 原有 158 项测试保留，新增 7 项覆盖测试与文档中的未知凭据保持高风险、PEM 正文对照、同一行合成和未知专用格式、路径样例与实际文件访问、脱敏和评分资格。Windows 全量 **165 项通过**，Docker 无网络全量 **165 项通过**。保留旧的 13 条 fixture 无效转义警告。Compose 生产构建和健康检查通过。[新增控制组](../../tests/test_scanner_context.py)
 - 项目负责人亲自使用发现的误报与第一轮结论保留。第二轮逐条核对、合成值和留出样本的标签由 Codex 辅助判定，原历史标注未改写，不向任何供应商验证凭据有效性。
 - 本轮只识别有限 Python 语法与容器声明。无明确标记的真实形态凭据仍作为待核验结果。跨文件、间接依赖、测试框架别名、任意容器脚本，以及无典型标记的测试签名值可能仍缺少上下文。读不到的文件和未匹配的真实凭据不在统计范围。

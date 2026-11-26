@@ -12,12 +12,14 @@ docker compose up --build
 
 打开 [http://localhost:8000](http://localhost:8000)，点击示例填充或输入自己的公开 GitHub 仓库。使用 `docker compose ps` 查看健康状态，使用 `docker compose down` 停止。Swagger UI 位于 [http://localhost:8000/docs](http://localhost:8000/docs)。若本机 8000 已被使用，可设置 `REPOCHECK_PORT`，例如在 PowerShell 运行 `$env:REPOCHECK_PORT='18000'` 后重跑 Compose，并访问 `http://localhost:18000`。
 
-![RepoCheck 真实 Flask 仓库扫描报告](docs/screenshots/06-compose-flask-report.png)
+![使用扫描规则 2.2 和评分规则 1.1 的 RepoCheck 实拍报告](docs/screenshots/08-v22-report.png)
+
+图中为当前界面扫描 RepoCheck 的固定历史提交 `387e647`。其余截图保留为相应交付阶段的记录。[历史交付实拍](docs/reports/FINAL_DELIVERY_REPORT.md#ai-使用与浏览器截图)
 
 ## 可以检查什么
 
 - README 的安装、配置和启动线索，依赖清单，候选启动入口与跨平台相关文件。
-- Windows 脚本、环境绑定绝对路径和疑似凭据。风险清单支持按等级和类别筛选，证据不含原文密钥。
+- Windows 脚本、环境绑定绝对路径和疑似凭据。风险项单列规则置信度、处置判断及已识别的来源语境，支持按等级和类别筛选。对明确的合成数据、样例和容器内部路径保留脱敏线索。
 - 五维接入就绪度和逐项原因。报告保留 Commit SHA、规则版本、实际覆盖和跳过项。
 - 规则整改建议和可选 AI 接入建议。可先查看报告，再选择是否请求模型。
 
@@ -53,6 +55,8 @@ Vue 开发时可在后端运行期间另起 `npm --prefix frontend run dev`，�
 Invoke-RestMethod http://localhost:8000/health
 Invoke-RestMethod http://localhost:8000/api/v1/scans -Method Post -ContentType 'application/json' -Body '{"url":"https://github.com/petersimeth/basic-flask-template"}' | ConvertTo-Json -Depth 8
 ~~~
+
+发布前在 Windows 复跑全量 pytest，165 项通过。相同代码的无网络 Docker 测试也通过 165 项。真实仓库验证涵盖六个固定 Commit 和两个独立留出仓库，报告分别列出风险命中、覆盖与评测边界。[精度审计](docs/reports/SCANNER_ACCURACY_V2_REPORT.md)
 
 ## 可选 AI 建议
 
@@ -92,7 +96,7 @@ flowchart LR
     O --> B
 ~~~
 
-扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。当前扫描规则 `2.2`，评分版本 `1.1`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。明确的测试、示例或容器语境线索保留在报告中，排除于扣分。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。[基础扫描规则](docs/reports/STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [原评分细则](docs/reports/STAGE3_DELIVERY_REPORT.md#2-确定性评分规则) · [风险判定与评测](SCANNER_ACCURACY_V2_REPORT.md)
+扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。当前扫描规则 `2.2`，评分版本 `1.1`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。明确的测试、示例或容器语境线索保留在报告中，排除于扣分。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。[基础扫描规则](docs/reports/STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [原评分细则](docs/reports/STAGE3_DELIVERY_REPORT.md#2-确定性评分规则) · [风险判定与评测](docs/reports/SCANNER_ACCURACY_V2_REPORT.md)
 
 ## 仓库更新追踪设计
 
@@ -117,5 +121,6 @@ flowchart LR
 - 获取地址限 GitHub HTTPS 根地址。Git 禁用重定向、互动凭据及未受控配置继承。仓库代码不执行，符号链接和子模块不展开。
 - Compose 默认仅发布到 `127.0.0.1:8000`，以非 root 身份运行一个应用进程。Git 临时目录为 384 MiB tmpfs；应用内 128 MiB 克隆检查是轮询软阈值。tmpfs 的使用计入容器内存。
 - 静态规则无法证明能启动或没有秘密。当前覆盖默认分支，超大文件、非支持编码、子模块、Git LFS 内容和预算外文件可能遗漏。AI 输出需要人工复核。
+- Python 的语法分析及容器上下文识别覆盖有限。测试或文档里缺少明确样例证据的凭据形态仍会提示核验。留出仓库没有高、中风险样本，尚无法估计独立可处置风险精确率或真实召回率。
 
 [最终交付报告与实测数据](docs/reports/FINAL_DELIVERY_REPORT.md) · [AI 使用与真实反例](AI_USAGE.md) · [阶段验证与截图](docs/reports/STAGE3_DELIVERY_REPORT.md)
