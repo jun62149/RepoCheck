@@ -8,6 +8,9 @@ export interface Finding {
   severity: Severity
   certainty: 'observed' | 'suspected'
   confidence?: 'high' | 'medium' | 'low' | null
+  disposition?: 'actionable' | 'review' | 'context_only'
+  context?: 'documentation' | 'usage' | 'test_fixture' | 'synthetic_test' | 'rule_definition'
+    | 'container' | 'platform_fallback' | 'runtime' | null
   rule_id: string
   path: string
   line: number | null

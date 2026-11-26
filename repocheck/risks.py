@@ -37,6 +37,8 @@ def recommendation(item: Finding) -> str:
     if item.rule_id in ADVICE:
         return ADVICE[item.rule_id]
     if item.category == "sensitive_information":
+        if item.disposition == "context_only":
+            return "保留格式匹配作为上下文线索。核对样例、规则或测试数据的用途。"
         if item.severity == "low":
             return "核对该字面量是否承担凭据用途。确认后再采取凭据处置措施。"
         return CREDENTIAL_ADVICE

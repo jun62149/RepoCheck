@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from .models import ScanResult
 
 
-SCORE_VERSION = "1.0"
+SCORE_VERSION = "1.1"
 RUNTIMES = {"python", "node", "go", "java", "rust", "dotnet", "ruby", "php", "node_package_script"}
 
 
@@ -85,7 +85,7 @@ def score_scan(report: ScanResult) -> ReadinessScore | None:
         item.kind == "posix_shell" for item in inventory.startup_entries
     )
     path_rules = {item.rule_id for item in report.findings if item.category == "hardcoded_path"
-                  and item.severity != "info"}
+                  and item.severity != "info" and item.disposition != "context_only"}
     portability_reasons = [reason("PLATFORM_BASE", "evidence" if alternative else "missing", 20,
                                   "发现其他平台或容器启动线索。" if alternative
                                   else "跨平台维度按可见风险评估，缺少可核对的替代入口线索。")]
@@ -99,7 +99,8 @@ def score_scan(report: ScanResult) -> ReadinessScore | None:
         portability_reasons.append(reason("DOC_PATHS", "evidence", 0, "可见路径命中位于文档或示例。"))
     portability = dimension("portability", 20, *portability_reasons)
 
-    sensitive = [item for item in report.findings if item.category == "sensitive_information"]
+    sensitive = [item for item in report.findings if item.category == "sensitive_information"
+                 and item.disposition != "context_only"]
     security_reasons = [reason("VISIBLE_SECURITY", "coverage", 25,
                                "以可见静态证据计算。规则扫描无法保证不存在敏感信息。")]
     if any(item.severity == "high" for item in sensitive):

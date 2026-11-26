@@ -92,7 +92,7 @@ flowchart LR
     O --> B
 ~~~
 
-扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。评分版本 `1.0`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。 [扫描规则](docs/reports/STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [规则修订](docs/reports/STAGE2_AUDIT_REPORT.md) · [评分细则](docs/reports/STAGE3_DELIVERY_REPORT.md#2-确定性评分规则)
+扫描先固定默认分支 Commit，再按 Git 对象读取普通文件。当前扫描规则 `2.2`，评分版本 `1.1`，文档 20、依赖 15、启动 20、跨平台 20、安全性 25。明确的测试、示例或容器语境线索保留在报告中，排除于扣分。部分扫描返回暂定分和具体覆盖限制，失败不返回有效分。README 线索和启动文件属于静态证据，零规则命中表示该扫描范围内没有匹配。[基础扫描规则](docs/reports/STAGE1_DELIVERY_REPORT.md#4-完整规则清单) · [原评分细则](docs/reports/STAGE3_DELIVERY_REPORT.md#2-确定性评分规则) · [风险判定与评测](SCANNER_ACCURACY_V2_REPORT.md)
 
 ## 仓库更新追踪设计
 

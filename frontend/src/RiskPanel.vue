@@ -11,6 +11,11 @@ const page = ref(1)
 const pageSize = 8
 const severities = Object.keys(severityLabels) as Severity[]
 const confidenceLabels = { high: '高', medium: '中', low: '低' }
+const dispositionLabels = { actionable: '明确的接入风险', review: '需人工核验', context_only: '上下文线索' }
+const contextLabels = {
+  documentation: '文档或示例', usage: '帮助文本', test_fixture: '测试数据', synthetic_test: '合成凭据',
+  rule_definition: '规则或替换标记', container: '容器内部路径', platform_fallback: '平台后备路径', runtime: '实际文件访问',
+}
 const categories = Object.keys(categoryLabels) as Category[]
 const order = (value: Finding) => severities.indexOf(value.severity) * 3 + categories.indexOf(value.category)
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
@@ -69,8 +74,10 @@ watch([severity, category], () => { page.value = 1 })
         <dl>
           <dt>证据性质</dt><dd>{{ item.certainty === 'observed' ? '检测事实' : '疑似待确认' }}</dd>
           <template v-if="item.confidence"><dt>规则置信度</dt><dd>{{ confidenceLabels[item.confidence] }}</dd></template>
+          <template v-if="item.disposition"><dt>处置判断</dt><dd>{{ dispositionLabels[item.disposition] }}</dd></template>
+          <template v-if="item.context"><dt>来源语境</dt><dd>{{ contextLabels[item.context] }}</dd></template>
           <dt>脱敏证据</dt><dd><code>{{ item.evidence }}</code></dd>
-          <dt>整改建议</dt><dd>{{ recommendations[item.rule_id] }}</dd>
+          <dt>处置建议</dt><dd>{{ item.disposition === 'context_only' ? '保留检测证据，可核对该上下文。' : recommendations[item.rule_id] }}</dd>
         </dl>
       </details>
       <div v-if="pageCount > 1" class="pagination" aria-label="风险分页">

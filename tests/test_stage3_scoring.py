@@ -29,7 +29,7 @@ def finding(rule, severity, category, path="demo.py"):
 def test_normal_project_scoring_has_explainable_dimensions(ready_report):
     score = score_scan(ready_report)
     assert score.total == score.maximum == 100
-    assert score.grade == "good" and score.score_version == "1.0"
+    assert score.grade == "good" and score.score_version == "1.1"
     assert [item.maximum for item in score.dimensions] == [20, 15, 20, 20, 25]
     for item in score.dimensions:
         assert 0 <= item.score <= item.maximum

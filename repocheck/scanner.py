@@ -6,12 +6,13 @@ from pathlib import PurePosixPath
 
 from . import rules
 from .config import DEFAULT_LIMITS, Limits
-from .models import Finding, Notice, ProjectFile, Readme, Repository, ScanResult
-from .python_context import inspect_python
+from .container_context import ContainerPaths
+from .models import Finding, FindingContext, Notice, ProjectFile, Readme, Repository, ScanResult
+from .python_context import PythonContext, inspect_python
 from .repository import GitRepository, RepositoryError, TreeEntry, acquire_repository, normalize_url, parse_tree
 
 
-SCAN_RULE_VERSION = "2.1"
+SCAN_RULE_VERSION = "2.2"
 NOTICES = {
     "tree_entry_limit": "Tree enumeration stopped at the entry limit.",
     "symlink": "Git symbolic links were skipped without dereferencing targets.",
@@ -39,13 +40,16 @@ SOURCE_SUFFIXES = {
 LOW_PRIORITY_DIRS = EXAMPLE_DIRS | {"build", "dist", "node_modules", "vendor"}
 NODE_START_SCRIPTS = {"start", "dev", "serve", "preview"}
 BINARY_PREFIXES = (b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
-DOCKER_RUN = re.compile(r"^\s*RUN\s", re.I)
-CONTAINER_APT_PATH = re.compile(r"""(?:/etc/apt/sources\.list(?:\.d)?|/var/lib/apt/lists)(?=/|[\s"';|&<>]|$)""")
+TEST_FAILURE_LOG = re.compile(r"^={5,}\s+FAILURES\s+={5,}\s*$", re.M)
+TEST_FAILURE_DETAIL = re.compile(r"""^\s*E\s+|^\s+['"].+['"] is contained here:\s*$""")
+NON_RUNTIME_PATHS = {"documentation", "usage", "test_fixture", "container"}
 PATH_CONTEXT_MESSAGES = {
     "documentation": "Path literal in documentation or a source comment.",
     "usage": "Path literal in CLI usage text.",
-    "test_fixture": "Path literal used as a mocked replacement in a test.",
-    "container": "Standard APT path inside a container build instruction.",
+    "test_fixture": "Path literal used as test data, a rejection case or a mocked replacement.",
+    "container": "Path in an explicitly recognized container filesystem operation or mount.",
+    "platform_fallback": "Standard Windows fallback used only in the Windows branch. Check unusual installations.",
+    "runtime": "An absolute path is passed directly to a file-opening call.",
     None: "Check whether this absolute path is required at runtime.",
 }
 
@@ -80,6 +84,31 @@ class Scanner:
             self.skip("inventory_limit")
         else:
             items.append(item)
+
+    def credential_finding(self, rule: rules.TextRule, path: str, number: int, position: int, value: str,
+                           line: str, python: PythonContext | None, *, strong: bool,
+                           example: bool, test_log: bool) -> None:
+        context = None
+        if python is not None and (rule.id == "SEC004" or rules.SYNTHETIC_MARKER.search(value)):
+            context = python.credential_context(number, position, pem=rule.id == "SEC004")
+        if context is None and (
+            (example and rules.TEMPLATE_INSTRUCTION.fullmatch(value))
+            or ((example or (python is not None and python.path_context(number, position) == "documentation"))
+                and rules.EXAMPLE_MARKER.search(line[:position]) and rules.SYNTHETIC_MARKER.search(value))
+        ):
+            context = "documentation"
+        if context is None and test_log and TEST_FAILURE_DETAIL.search(line) and rules.SYNTHETIC_MARKER.search(value):
+            context = "synthetic_test"
+        severity = "info" if context else "high" if strong else "low"
+        self.add_finding(Finding(
+            category="sensitive_information", severity=severity, certainty="suspected",
+            confidence="high" if rule.id != "SEC006" else "medium" if strong else "low",
+            disposition="context_only" if context else "review", context=context,
+            path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
+            message=("Credential-like pattern retained with explicit synthetic, template or rule context."
+                     if context else "Credential-like pattern detected. Validity was not verified."
+                     if strong else "Weak credential signal from a literal value."),
+        ))
 
     def inventory(self, entry: TreeEntry) -> None:
         path = rules.public_label(entry.path)
@@ -233,49 +262,41 @@ class Scanner:
                 self.python_fallbacks += 1
         data_file = (relative.suffix in CONFIG_SCALARS or relative.name == ".env"
                      or relative.name.startswith(".env."))
-        dockerfile = (relative.name == "dockerfile" or relative.name.startswith("dockerfile.")
-                      or relative.suffix == ".dockerfile")
-        continued_run = False
+        container = ContainerPaths(relative)
+        example = documentation or PurePosixPath(relative.stem).suffix in {".sample", ".example", ".template"}
+        test_log = bool(relative.suffix in {".txt", ".log"} and TEST_FAILURE_LOG.search(text))
         for number, line in enumerate(lines, 1):
             if number % 64 == 1:
                 self.check_deadline()
-            container_run = dockerfile and (continued_run or DOCKER_RUN.match(line) is not None)
-            continued_run = container_run and line.rstrip().endswith("\\")
+            container.inspect(line)
             if len(line) > self.limits.line_chars:
                 self.skip("line_limit")
                 continue
-            for rule in rules.secret_matches(line, include_generic=False):
-                self.add_finding(Finding(
-                    category="sensitive_information", severity="high", certainty="suspected",
-                    confidence="high",
-                    path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
-                    message="Known credential pattern detected. Validity was not verified.",
-                ))
+            for rule, match in rules.secret_occurrences(line, include_generic=False):
+                self.credential_finding(rule, path, number, match.start(), match[0], line, python_context,
+                                        strong=True, example=example, test_log=test_log)
             literal_severities = (python_context.credentials.get(number, ()) if python_context is not None
                                   else rules.text_credentials(line, data_file=data_file,
                                                               uncertain=python_file or documentation))
-            for severity in literal_severities:
-                self.add_finding(Finding(
-                    category="sensitive_information", severity=severity, certainty="suspected",
-                    confidence="medium" if severity == "high" else "low",
-                    path=path, line=number, rule_id=rules.GENERIC_CREDENTIAL.id,
-                    evidence=rules.GENERIC_CREDENTIAL.evidence,
-                    message=("Credential-like name with a non-placeholder literal. Validity was not verified."
-                             if severity == "high" else "Weak credential signal from a literal value."),
-                ))
-            occurrences: dict[rules.TextRule, str | None] = {}
+            for severity, position, value in literal_severities:
+                self.credential_finding(rules.GENERIC_CREDENTIAL, path, number, position, value, line, python_context,
+                                        strong=severity == "high", example=example, test_log=test_log)
+            occurrences: dict[rules.TextRule, FindingContext | None] = {}
             for rule, position in rules.path_occurrences(line):
                 context = "documentation" if documentation else (
                     python_context.path_context(number, position) if python_context is not None else None
                 )
-                if context is None and container_run and CONTAINER_APT_PATH.match(line, position):
+                if context is None and container.contains(line, position):
                     context = "container"
-                # A usage example must not hide a different runtime path on the same line.
-                if rule not in occurrences or context is None:
+                if (rule not in occurrences or context == "runtime"
+                        or (occurrences[rule] in NON_RUNTIME_PATHS and context not in NON_RUNTIME_PATHS)):
                     occurrences[rule] = context
             for rule, context in occurrences.items():
+                informational = context in NON_RUNTIME_PATHS
                 self.add_finding(Finding(
-                    category="hardcoded_path", severity="info" if context else "medium", certainty="suspected",
+                    category="hardcoded_path", severity="info" if informational else "medium", certainty="suspected",
+                    disposition="context_only" if informational else "actionable" if context == "runtime" else "review",
+                    context=context,
                     confidence="high" if context else "low" if python_file and python_context is None else "medium",
                     path=path, line=number, rule_id=rule.id, evidence=rule.evidence,
                     message=PATH_CONTEXT_MESSAGES[context],

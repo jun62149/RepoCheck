@@ -6,6 +6,6 @@ def test_scan_identifies_rule_versions_independently_of_advice_reference(local_r
     result = response.json()
     assert response.status_code == 200
     assert result["commit_sha"] == local_repository[1]
-    assert result["scan_rule_version"] == "2.1"
-    assert result["score"]["score_version"] == "1.0"
+    assert result["scan_rule_version"] == "2.2"
+    assert result["score"]["score_version"] == "1.1"
     assert result["report_id"] not in (result["commit_sha"], result["scan_rule_version"])

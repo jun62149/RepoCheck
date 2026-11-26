@@ -4,6 +4,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+FindingContext = Literal[
+    "documentation", "usage", "test_fixture", "synthetic_test", "rule_definition",
+    "container", "platform_fallback", "runtime",
+]
+
+
 class ScanRequest(BaseModel):
     url: str = Field(min_length=1, max_length=256)
 
@@ -19,6 +25,8 @@ class Finding(BaseModel):
     severity: Literal["info", "low", "medium", "high"]
     certainty: Literal["observed", "suspected"]
     confidence: Literal["high", "medium", "low"] | None = None
+    disposition: Literal["actionable", "review", "context_only"] = "review"
+    context: FindingContext | None = None
     rule_id: str
     path: str
     line: int | None = None

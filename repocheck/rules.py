@@ -131,6 +131,12 @@ PLACEHOLDER = re.compile(
     re.I,
 )
 LABEL_KEY_PREFIX = re.compile("|".join((SK_TOKEN, CLOUD_TOKEN, GITHUB_PAT)), re.ASCII)
+SYNTHETIC_MARKER = re.compile(
+    r"synthetic(?:only|payload|[-_.])|(?:fake(?:password|[-_])|(?:dummy|demo)\d|fixture[-_])"
+    r"|simulation[-_]marker|(?:replace[-_](?:with[-_])?your[-_])", re.I,
+)
+TEMPLATE_INSTRUCTION = re.compile(r"(?:sk-)?replace[-_](?:with[-_])?your[-_][\w-]+$", re.I)
+EXAMPLE_MARKER = re.compile(r"\b(?:example|sample|placeholder|synthetic|dummy)\b|示例|占位", re.I)
 REGEX_ARGUMENT = re.compile(
     r"\b(?:re\.(?:compile|match|search)|new\s+RegExp)\s*\(\s*"
     r"""(?:[rubf]{1,2})?(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)""",
@@ -157,17 +163,22 @@ def public_label(value: str) -> str:
     return clean if len(clean) <= 512 else clean[:511] + "…"
 
 
-def secret_matches(line: str, *, include_generic: bool = True):
+def secret_occurrences(line: str, *, include_generic: bool = True):
     for rule in SECRET_RULES:
         if rule is GENERIC_CREDENTIAL and not include_generic:
             continue
         for match in rule.pattern.finditer(line):
             if not match.lastindex:
-                yield rule
+                yield rule, match
                 continue
             value = next(group for group in match.groups() if group is not None).strip()
             if len(value) >= 8 and not PLACEHOLDER.match(value):
-                yield rule
+                yield rule, match
+
+
+def secret_matches(line: str, *, include_generic: bool = True):
+    for rule, _ in secret_occurrences(line, include_generic=include_generic):
+        yield rule
 
 
 def credential_severity(value: str, *, uncertain: bool = False) -> CredentialSeverity | None:
@@ -190,9 +201,10 @@ def text_credentials(line: str, *, data_file: bool, uncertain: bool = False):
         remainder = line[match.end():].lstrip()
         if remainder and not remainder.startswith((",", ";", "}", "]", ")", "#", "//")):
             continue
-        value = next(part for part in match.groups() if part is not None)
+        group = next(index for index in (1, 2, 3) if match[index] is not None)
+        value = match[group]
         if severity := credential_severity(value, uncertain=uncertain):
-            yield severity
+            yield severity, match.start(group), value
 
 
 def path_occurrences(line: str):
