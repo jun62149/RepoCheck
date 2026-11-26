@@ -1,0 +1,47 @@
+# RepoCheck
+
+RepoCheck 对公开 GitHub 仓库的默认分支 Commit 做静态体检。Stage 1 提供 FastAPI 接口，返回 README、依赖清单、启动入口、Windows 脚本、硬编码路径和疑似敏感信息，以及扫描覆盖数据。结果描述可见的静态证据，项目运行状态需要另行验证。
+
+## 安装
+
+需要 Python 3.12 和 PATH 中可用的 Git CLI。Windows PowerShell 示例：
+
+~~~powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+Linux 上使用 `python3.12 -m venv .venv`，将上述 Python 可执行路径换为 `.venv/bin/python`。只运行 API 时可安装 `requirements.txt`。
+
+## 配置与启动
+
+~~~powershell
+.\.venv\Scripts\python.exe -m uvicorn repocheck.api:app --host 127.0.0.1 --port 8000 --no-access-log
+~~~
+
+Swagger UI 地址为 `http://127.0.0.1:8000/docs`，OpenAPI 定义位于 `/openapi.json`。可通过 Swagger 发起扫描，或在 PowerShell 执行下列命令。
+
+~~~powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/scans -Method Post -ContentType 'application/json' -Body '{"url":"https://github.com/octocat/Hello-World.git"}' | ConvertTo-Json -Depth 8
+~~~
+
+输入接受 `https://github.com/owner/repository`，支持可选的 `.git` 后缀和末尾斜杠。请求同步返回。健康检查验证 API 进程可响应。
+
+| 扫描状态 | HTTP | 含义 |
+| --- | --- | --- |
+| `completed` | 200 | 扫描在配置预算内完成。覆盖字段可包含二进制、符号链接、子模块等既定排除项。 |
+| `partial` | 200 | 返回已取得的证据，并在 `warnings` 或 `coverage.skipped` 说明遗漏。 |
+| `failed` | 4xx / 5xx | 校验、容量、克隆或读取失败。结构化原因见 `error.code`。 |
+
+`commit_sha` 是实际扫描的默认分支 Commit。时间字段使用 UTC。README 的 `sections: null` 表示未分析文本，空数组表示已分析但未识别到目标标题。覆盖率与规则含义见[阶段交付报告](STAGE1_DELIVERY_REPORT.md)。默认预算和基于 Git 对象的扫描方式见[开发决策](docs/decisions.md)。
+
+## 更新跟踪设计
+
+Stage 1 每次请求扫描一次 GitHub 默认分支快照。后续可按以下方案跟踪更新。
+
+1. 定期以 `git ls-remote --symref <url> HEAD` 获取默认分支和 SHA。与最后成功报告的 SHA 相同且扫描规则和预算版本有效时，直接复用报告。默认分支切换也通过 HEAD 结果发现。
+2. 新 SHA 到达后，在能获取两个 Git 树时用 `git diff-tree -r -z` 定位新增、修改及删除。按 Blob ID 和规则版本复用文本检测结果，再按新树的路径重组文件级风险及完整度。路径改变时重新评估文档、示例和文件名规则。缺少对比树、预算配置或规则变更使覆盖不可比较时，对新快照全量扫描。
+3. 对报告保存结果实际读取的 `commit_sha`、默认分支、扫描时间、扫描器与规则版本及覆盖状态。发现更新和取得快照之间如有移动，以实际读取的 SHA 标记报告。
+4. 访问失败或遇到限流时，尊重上游 `Retry-After` 并指数退避带抖动。继续展示最近成功报告并标记其 SHA、生成时间和过期状态。没有成功报告时展示失败原因，待重试后再生成结果。

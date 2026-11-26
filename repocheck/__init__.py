@@ -1,0 +1,1 @@
+"""RepoCheck static repository scanner."""
